@@ -108,7 +108,7 @@
 
   function tplVeiculo(data, idx) {
     var d = data || {};
-    var cat = d.categoria === 'utilitario' ? 'utilitario' : 'leve';
+    var cat = (d.categoria === 'utilitario' || d.categoria === 'caminhao') ? d.categoria : 'leve';
     return (
       '<div class="repeater-item b2b-veiculo-item">' +
         '<div class="repeater-item-top">' +
@@ -121,6 +121,7 @@
             '<select data-vf="categoria">' +
               '<option value="leve"' + (cat === 'leve' ? ' selected' : '') + '>Automóvel / Utilitário Leve (4%)</option>' +
               '<option value="utilitario"' + (cat === 'utilitario' ? ' selected' : '') + '>Picape / Caminhonete / Van / Furgão (3%)</option>' +
+              '<option value="caminhao"' + (cat === 'caminhao' ? ' selected' : '') + '>Caminhão / Cavalo Mecânico (1%)</option>' +
             '</select>' +
           '</div>' +
           '<div class="b2b-field">' +
@@ -199,8 +200,10 @@
     var veiculos = getVeiculos();
     var qtdLeves = 0;
     var qtdUtil = 0;
+    var qtdCaminhoes = 0;
     var valorFrotaLeves = 0;
     var valorFrotaUtil = 0;
+    var valorFrotaCaminhoes = 0;
 
     veiculos.forEach(function (v) {
       var temDado = v.valor > 0 || v.modelo !== '' || v.ano !== null;
@@ -208,13 +211,16 @@
       if (v.categoria === 'utilitario') {
         qtdUtil += 1;
         valorFrotaUtil += v.valor;
+      } else if (v.categoria === 'caminhao') {
+        qtdCaminhoes += 1;
+        valorFrotaCaminhoes += v.valor;
       } else {
         qtdLeves += 1;
         valorFrotaLeves += v.valor;
       }
     });
 
-    var valorTotalFrota = valorFrotaLeves + valorFrotaUtil;
+    var valorTotalFrota = valorFrotaLeves + valorFrotaUtil + valorFrotaCaminhoes;
 
     var autoFrota = $('aluguel-frota-auto').checked;
     if (autoFrota) {
@@ -259,8 +265,10 @@
       veiculos: veiculos.filter(function (v) { return v.valor > 0 || v.modelo !== '' || v.ano !== null; }),
       qtdLeves: qtdLeves,
       qtdUtil: qtdUtil,
+      qtdCaminhoes: qtdCaminhoes,
       valorFrotaLeves: valorFrotaLeves,
       valorFrotaUtil: valorFrotaUtil,
+      valorFrotaCaminhoes: valorFrotaCaminhoes,
       valorTotalFrota: valorTotalFrota,
       novasAquisicoes: novasAquisicoes,
       aluguelFrotaMensal: aluguelFrotaMensal,
@@ -283,8 +291,8 @@
   }
 
   function calculate(d) {
-    // 1. IPVA MG (Lei 14.937/2003): 4% leves, 3% picapes/vans -> 1% na SPE Locadora
-    var ipvaAtualAnual = (d.valorFrotaLeves * 0.04) + (d.valorFrotaUtil * 0.03);
+    // 1. IPVA MG (Lei 14.937/2003): 4% leves, 3% picapes/vans, 1% caminhões -> 1% na SPE Locadora
+    var ipvaAtualAnual = (d.valorFrotaLeves * 0.04) + (d.valorFrotaUtil * 0.03) + (d.valorFrotaCaminhoes * 0.01);
     var ipvaSpeAnual = d.valorTotalFrota * 0.01;
     var econIpvaAnual = Math.max(0, ipvaAtualAnual - ipvaSpeAnual);
     var econIpvaMensal = econIpvaAnual / 12;
@@ -463,7 +471,9 @@
     var linhasP1 = [];
     if (d.veiculos && d.veiculos.length > 0) {
       d.veiculos.forEach(function (v, idx) {
-        var catLbl = v.categoria === 'utilitario' ? 'Picape/Van (3%)' : 'Leve (4%)';
+        var catLbl = v.categoria === 'utilitario'
+          ? 'Picape/Van (3%)'
+          : (v.categoria === 'caminhao' ? 'Caminhão (1%)' : 'Leve (4%)');
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
         linhasP1.push(
           '<div><strong>' + esc(desc) + ' [' + catLbl + ']:</strong> ' + formatBRL(v.valor) + '</div>'
@@ -471,7 +481,7 @@
       });
     }
     if (d.valorTotalFrota > 0) {
-      linhasP1.push('<div><strong>Valor Total da Frota (' + d.qtdLeves + ' leves + ' + d.qtdUtil + ' util.):</strong> ' + formatBRL(d.valorTotalFrota) + '</div>');
+      linhasP1.push('<div><strong>Valor Total da Frota (' + d.qtdLeves + ' leves, ' + d.qtdUtil + ' util., ' + d.qtdCaminhoes + ' cam.):</strong> ' + formatBRL(d.valorTotalFrota) + '</div>');
     }
     if (d.aluguelFrotaMensal > 0) {
       linhasP1.push('<div><strong>Locação Mensal Estimada:</strong> ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional)</div>');
@@ -546,11 +556,11 @@
     var dataFmt = formatDateBR(d.reuniaoData);
     $('res-meta-cliente').textContent = d.clienteNome + ' • Reunião de ' + dataFmt;
 
-    var totalQtd = d.qtdLeves + d.qtdUtil;
+    var totalQtd = d.qtdLeves + d.qtdUtil + d.qtdCaminhoes;
     var badgeQtd = $('p1-resumo-qtd');
     if (badgeQtd) {
       badgeQtd.textContent = totalQtd + (totalQtd === 1 ? ' veículo cadastrado' : ' veículos cadastrados') +
-        (totalQtd > 0 ? ' (' + d.qtdLeves + ' leves, ' + d.qtdUtil + ' util.)' : '');
+        (totalQtd > 0 ? ' (' + d.qtdLeves + ' leves, ' + d.qtdUtil + ' util., ' + d.qtdCaminhoes + ' cam.)' : '');
     }
 
     // Mini KPIs Parte 1
@@ -762,10 +772,13 @@
       '### Parte 1 — Frota Operacional e SPE Locadora Pura',
       '- Automóveis / Utilitários Leves (4% MG): ' + d.qtdLeves + ' un. | Subtotal: ' + formatBRL(d.valorFrotaLeves),
       '- Caminhonetes / Picapes / Vans / Furgões (3% MG): ' + d.qtdUtil + ' un. | Subtotal: ' + formatBRL(d.valorFrotaUtil),
+      '- Caminhões / Cavalos Mecânicos (1% MG): ' + d.qtdCaminhoes + ' un. | Subtotal: ' + formatBRL(d.valorFrotaCaminhoes),
       '- Valor Total da Frota: ' + formatBRL(d.valorTotalFrota)
     ].concat(
       (d.veiculos || []).map(function (v, idx) {
-        var catLbl = v.categoria === 'utilitario' ? 'Picape/Van 3%' : 'Leve 4%';
+        var catLbl = v.categoria === 'utilitario'
+          ? 'Picape/Van 3%'
+          : (v.categoria === 'caminhao' ? 'Caminhão 1%' : 'Leve 4%');
         return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + formatBRL(v.valor);
       })
     ).concat([
