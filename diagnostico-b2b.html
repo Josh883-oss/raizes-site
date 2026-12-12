@@ -26,9 +26,19 @@
       padding: 14px 18px;
       margin-top: 20px;
       display: grid;
-      grid-template-columns: 1.5fr 1fr auto;
-      gap: 14px;
+      grid-template-columns: 1.2fr 1.1fr .9fr auto;
+      gap: 12px;
       align-items: end;
+    }
+    .b2b-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .b2b-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
     .b2b-meeting-field label {
       display: block;
@@ -622,16 +632,37 @@
             <input type="text" id="b2b-cliente-nome" value="Grupo CW" placeholder="Ex.: Grupo CW">
           </div>
           <div class="b2b-meeting-field">
+            <label for="b2b-cliente-contato">WhatsApp / E-mail (opcional)</label>
+            <input type="text" id="b2b-cliente-contato" placeholder="Ex.: (31) 99999-0000">
+          </div>
+          <div class="b2b-meeting-field">
             <label for="b2b-reuniao-data">Data da Reunião</label>
             <input type="date" id="b2b-reuniao-data">
           </div>
           <div class="b2b-meeting-actions no-print">
             <button type="button" class="btn-ghost-light" id="btn-b2b-exemplo" title="Preencher cenário ilustrativo de reunião">
-              Carregar Exemplo
+              Exemplo
+            </button>
+            <label class="btn-ghost-light" for="input-b2b-import-json" style="margin:0; cursor: pointer;" title="Importar arquivo .json salvo anteriormente">
+              Importar .json
+              <input type="file" id="input-b2b-import-json" accept=".json,application/json" style="display:none;">
+            </label>
+            <button type="button" class="btn-ghost-light" id="btn-b2b-export-json" title="Baixar backup .json para a pasta do cliente">
+              Salvar .json
             </button>
             <button type="button" class="btn-ghost-light" id="btn-b2b-limpar" style="border-color: rgba(255,180,180,.4); color: #FFD6D6;">
-              Zerar Campos
+              Zerar
             </button>
+          </div>
+        </div>
+        <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true">
+          <label for="b2b-honeypot">Não preencher</label>
+          <input type="text" id="b2b-honeypot" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="diag-toolbar no-print" style="margin-top: 12px;">
+          <div class="diag-save-badge" id="b2b-autosave-status" aria-live="polite">
+            <span class="diag-save-dot"></span>
+            <span>Salvamento automático ativo neste dispositivo</span>
           </div>
         </div>
       </div>
@@ -1031,11 +1062,23 @@
                 </table>
               </div>
 
-              <button type="button" class="btn btn-terra btn-lg no-print" id="btn-export-pdf" style="width: 100%; justify-content: center;">
-                Exportar Relatório Executivo (PDF)
-              </button>
+              <div id="b2b-action-feedback" class="form-feedback no-print" role="status" aria-live="polite" style="margin-bottom: 10px;"></div>
+
+              <div class="b2b-actions-stack no-print">
+                <button type="button" class="btn btn-terra btn-lg" id="btn-export-pdf" style="width: 100%; justify-content: center;">
+                  Exportar Relatório Executivo (PDF)
+                </button>
+                <div class="b2b-actions-row">
+                  <button type="button" class="btn btn-primary" id="btn-b2b-copy-ia" style="width: 100%; justify-content: center; font-size: .86rem; padding: 10px 12px;">
+                    Copiar Briefing p/ IA
+                  </button>
+                  <button type="button" class="btn btn-wa" id="btn-b2b-send-saas" style="width: 100%; justify-content: center; font-size: .86rem; padding: 10px 12px;">
+                    Salvar no Sistema + E-mail
+                  </button>
+                </div>
+              </div>
               <p class="no-print" style="font-size: .78rem; color: var(--tinta-3); text-align: center; margin-top: 8px;">
-                Gera layout A4 limpo pronto para entrega ou envio aos sócios.
+                Gera PDF A4, copia briefing estruturado para IA ou envia o caso para o SaaS e e-mail.
               </p>
             </div>
           </aside>

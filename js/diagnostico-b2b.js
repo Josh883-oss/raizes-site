@@ -6,6 +6,11 @@
 (function () {
   'use strict';
 
+  var STORAGE_KEY = 'raizes_diagnostico_b2b_v1';
+  var SAAS_ENDPOINT = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://127.0.0.1:8000/diagnostico-completo'
+    : 'https://app.raizes.agr.br/diagnostico-completo';
+
   var brlFormatter = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
@@ -512,12 +517,251 @@
     // Atualiza título da página para sair limpo no nome do PDF e área de impressão
     document.title = 'Diagnóstico B2B — ' + d.clienteNome + ' | Raízes';
     renderPrintSummary(d, r, govItems);
+    saveDraft(d, r);
+  }
+
+  // ==================== PERSISTÊNCIA, JSON, BRIEFING IA E ENVIO ====================
+
+  var FIELD_IDS = [
+    'b2b-cliente-nome', 'b2b-cliente-contato', 'b2b-reuniao-data',
+    'qtd-leves', 'val-leves', 'qtd-util', 'val-util',
+    'novas-aquisicoes', 'aluguel-frota', 'pct-operacional',
+    'regime-spe', 'aliq-simples', 'situacao-frota',
+    'situacao-galpao', 'val-galpao', 'aluguel-galpao', 'val-maquinas',
+    'num-socios', 'faixa-dividendos', 'val-excedente-div',
+    'qtd-imoveis-pf', 'renda-aluguel-pf', 'regime-bens', 'status-cadastral'
+  ];
+
+  var CHECK_IDS = ['aluguel-frota-auto', 'aluguel-galpao-auto'];
+
+  function collectB2BState(d, r) {
+    var rawFields = {};
+    FIELD_IDS.forEach(function (id) {
+      var el = $(id);
+      if (el) rawFields[id] = el.value;
+    });
+    CHECK_IDS.forEach(function (id) {
+      var el = $(id);
+      if (el) rawFields[id] = !!el.checked;
+    });
+    var hp = $('b2b-honeypot');
+    return {
+      versao: 'raizes-b2b-1.0',
+      cliente: d.clienteNome,
+      contato: ($('b2b-cliente-contato') ? $('b2b-cliente-contato').value.trim() : ''),
+      data_reuniao: d.reuniaoData,
+      honeypot: hp ? hp.value : '',
+      consent_lgpd: true,
+      raw_fields: rawFields,
+      inputs: d,
+      resultados: r
+    };
+  }
+
+  function applyB2BState(state) {
+    if (!state || typeof state !== 'object') return false;
+    var rf = state.raw_fields || {};
+    FIELD_IDS.forEach(function (id) {
+      var el = $(id);
+      if (el && rf[id] !== undefined) {
+        el.value = rf[id];
+      }
+    });
+    CHECK_IDS.forEach(function (id) {
+      var el = $(id);
+      if (el && typeof rf[id] === 'boolean') {
+        el.checked = rf[id];
+      }
+    });
+    return true;
+  }
+
+  function saveDraft(d, r) {
+    try {
+      var payload = collectB2BState(d, r);
+      delete payload.honeypot;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      var badge = $('b2b-autosave-status');
+      if (badge) {
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, '0');
+        var mm = String(now.getMinutes()).padStart(2, '0');
+        var span = badge.querySelector('span:last-child');
+        if (span) span.textContent = 'Salvo automaticamente às ' + hh + ':' + mm + ' neste dispositivo';
+      }
+    } catch (e) {
+      // Ignora erro de quota/modo privado
+    }
+  }
+
+  function loadDraft() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      return applyB2BState(parsed);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function showActionFeedback(msg, isError) {
+    var box = $('b2b-action-feedback');
+    if (!box) return;
+    box.textContent = msg;
+    box.className = 'form-feedback no-print ' + (isError ? 'err' : 'ok');
+    box.style.display = 'block';
+  }
+
+  function buildIABriefing(d, r, govItems) {
+    var contato = ($('b2b-cliente-contato') ? $('b2b-cliente-contato').value.trim() : '') || 'Não informado';
+    var regimeSpeTxt = d.regimeSpe === 'simples'
+      ? 'Simples Nacional Anexo III (' + d.aliqSimples.toFixed(1).replace('.', ',') + '%)'
+      : 'Lucro Presumido (14,53%)';
+    var sitFrotaTxt = d.situacaoFrota === 'cnpj_principal'
+      ? 'Já registrada no CNPJ da empresa principal'
+      : 'Será adquirida diretamente pela nova SPE';
+    var sitGalpaoTxt = {
+      cpf_socios: 'Próprio no CPF dos sócios',
+      cnpj_principal: 'Próprio no CNPJ da empresa principal',
+      terceiros: 'Alugado de terceiros'
+    }[d.situacaoGalpao] || d.situacaoGalpao;
+
+    var lines = [
+      '# BRIEFING PARA ESTUDO TRIBUTÁRIO E SOCIETÁRIO (B2B) — ' + d.clienteNome,
+      '',
+      '- **Grupo / Cliente:** ' + d.clienteNome,
+      '- **Contato:** ' + contato,
+      '- **Data da Reunião:** ' + formatDateBR(d.reuniaoData),
+      '- **Regime da Empresa Principal:** Lucro Real',
+      '',
+      '## 1. RESUMO EXECUTIVO DO IMPACTO ESTIMADO',
+      '- **Economia Tributária Recorrente Anual:** ' + formatBRL(r.totalRecorrenteAnual) + ' (' + formatBRL(r.totalRecorrenteMensal) + '/mês)',
+      '- **Economia Pontual em Capex (Frotista 15%):** ' + formatBRL(r.econCapex),
+      '- **Detalhamento Anual:**',
+      '  - Corte IPVA MG (4%/3% -> 1%): ' + formatBRL(r.econIpvaAnual),
+      '  - Arbitragem Locação de Frota (líq.): ' + formatBRL(r.econFrotaAnual),
+      '  - Arbitragem Locação de Galpão: ' + formatBRL(r.econGalpaoAnual),
+      '  - Economia Dividendos (Lei 15.270/2025): ' + formatBRL(r.econDivAnual),
+      '- **Quadro Comparativo Anual:** Cenário Atual ' + formatBRL(r.totalCargaAtualAnual) + ' vs. Estrutura Otimizada ' + formatBRL(r.totalCargaOtimAnual),
+      '',
+      '## 2. PREMISSAS LEVANTADAS NA REUNIÃO',
+      '### Parte 1 — Frota Operacional e SPE Locadora Pura',
+      '- Automóveis / Utilitários Leves (4% MG): ' + d.qtdLeves + ' un. x ' + formatBRL(d.valLeves) + ' = ' + formatBRL(d.valorFrotaLeves),
+      '- Caminhonetes / Picapes / Vans / Furgões (3% MG): ' + d.qtdUtil + ' un. x ' + formatBRL(d.valUtil) + ' = ' + formatBRL(d.valorFrotaUtil),
+      '- Valor Total da Frota: ' + formatBRL(d.valorTotalFrota),
+      '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
+      '- Novas Aquisições (12 meses): ' + formatBRL(d.novasAquisicoes),
+      '- Regime da SPE Locadora: ' + regimeSpeTxt + ' (isenta de ISS - SV 31 STF)',
+      '- Situação da Frota Atual: ' + sitFrotaTxt,
+      '',
+      '### Parte 2 — Galpão Operacional, Imóveis e Máquinas',
+      '- Situação do Galpão: ' + sitGalpaoTxt,
+      '- Valor de Mercado do Galpão: ' + formatBRL(d.valGalpao),
+      '- Locação Mensal Equivalente: ' + formatBRL(d.aluguelGalpaoMensal),
+      '- Máquinas e Equipamentos Industriais: ' + formatBRL(d.valMaquinas),
+      '',
+      '### Parte 3 — Sócios, Retiradas e Proteção Societária (Visão 2026)',
+      '- Número de Sócios: ' + d.numSocios,
+      '- Retirada Média por Sócio: ' + (d.faixaDividendos === 'acima_50k' ? 'Acima de R$ 50.000/mês' : 'Até R$ 50.000/mês') +
+        (d.faixaDividendos === 'acima_50k' ? ' (excedente informado: ' + formatBRL(d.valExcedenteDiv) + '/mês por sócio)' : ''),
+      '- Imóveis Particulares na PF: ' + d.qtdImoveisPF + ' | Renda Aluguéis PF: ' + formatBRL(d.rendaAluguelPF) + '/mês',
+      '- Regime de Bens dos Sócios: ' + d.regimeBens,
+      '- Independência Cadastral de Empresas Vinculadas: ' + d.statusCadastral,
+      '',
+      '## 3. PLANO DE GOVERNANÇA E PRÓXIMOS PASSOS'
+    ];
+
+    govItems.forEach(function (g) {
+      lines.push('- **' + g.title + ':** ' + g.desc);
+    });
+
+    lines.push('');
+    lines.push('---');
+    lines.push('*Instrução sugerida p/ IA:* Com base estritamente nos números acima (sem alterar alíquotas calculadas), estruture um Estudo de Impacto Tributário e Planejamento Societário completo para apresentação executiva aos sócios na próxima reunião, detalhando riscos, propósito negocial (CTN art. 116 § único), cronograma de implantação e documentos necessários.');
+
+    return lines.join('\n');
+  }
+
+  function exportJSON() {
+    var d = getInputs();
+    var r = calculate(d);
+    var state = collectB2BState(d, r);
+    delete state.honeypot;
+    var slug = d.clienteNome.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cliente';
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'diagnostico-b2b-' + slug + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showActionFeedback('Arquivo .json salvo com sucesso para a pasta do cliente!', false);
+  }
+
+  function dispatchToSaasAndEmail() {
+    var d = getInputs();
+    var r = calculate(d);
+    var govItems = buildGovernanceItems(d, r);
+    var payload = collectB2BState(d, r);
+    var briefing = buildIABriefing(d, r, govItems);
+
+    showActionFeedback('Enviando diagnóstico B2B para o sistema e para contato@raizes.agr.br...', false);
+
+    var saasPromise = fetch(SAAS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .catch(function () { return null; });
+
+    var emailPayload = {
+      _subject: 'Diagnóstico B2B — ' + d.clienteNome + ' (' + formatDateBR(d.reuniaoData) + ')',
+      _template: 'table',
+      _captcha: 'false',
+      cliente_grupo: d.clienteNome,
+      contato: payload.contato || '—',
+      data_reuniao: formatDateBR(d.reuniaoData),
+      economia_recorrente_anual: formatBRL(r.totalRecorrenteAnual),
+      economia_capex_frotista: formatBRL(r.econCapex),
+      briefing_para_ia: briefing,
+      json_sistema_b2b: JSON.stringify(payload)
+    };
+
+    var emailPromise = fetch('https://formsubmit.co/ajax/contato@raizes.agr.br', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(emailPayload)
+    })
+      .then(function (resp) { return resp.ok; })
+      .catch(function () { return false; });
+
+    Promise.all([saasPromise, emailPromise]).then(function (results) {
+      var saasRes = results[0];
+      var emailOk = results[1];
+      if (saasRes && saasRes.ok && emailOk) {
+        showActionFeedback('Caso criado no SaaS (ID ' + saasRes.caso_id + ') e cópia enviada para contato@raizes.agr.br!', false);
+      } else if (saasRes && saasRes.ok) {
+        showActionFeedback('Caso criado no SaaS com sucesso (ID ' + saasRes.caso_id + ')!', false);
+      } else if (emailOk) {
+        showActionFeedback('Diagnóstico e JSON enviados para contato@raizes.agr.br! (SaaS offline no momento — importe o .json quando quiser.)', false);
+      } else {
+        var subject = encodeURIComponent('Diagnóstico B2B — ' + d.clienteNome);
+        var body = encodeURIComponent(briefing + '\n\n--- JSON RAIZES-B2B-1.0 ---\n' + JSON.stringify(payload));
+        window.location.href = 'mailto:contato@raizes.agr.br?subject=' + subject + '&body=' + body;
+        showActionFeedback('Abrindo aplicativo de e-mail com o briefing e JSON preenchidos.', false);
+      }
+    });
   }
 
   // ==================== EXEMPLO & LIMPAR ====================
 
   function loadExample() {
     $('b2b-cliente-nome').value = 'Grupo CW';
+    if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '(31) 99999-0000';
     $('qtd-leves').value = '12';
     $('val-leves').value = '95.000';
     $('qtd-util').value = '8';
@@ -545,7 +789,10 @@
   }
 
   function clearAll() {
+    if (!window.confirm('Deseja zerar os campos deste diagnóstico B2B?')) return;
+    localStorage.removeItem(STORAGE_KEY);
     $('b2b-form').reset();
+    if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '';
     $('pct-operacional').value = '100';
     $('num-socios').value = '2';
     $('aluguel-frota-auto').checked = true;
@@ -557,6 +804,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initChrome();
+    loadDraft();
 
     // Abas e botões de navegação entre as 3 etapas
     document.querySelectorAll('[data-b2b-step]').forEach(function (btn) {
@@ -602,6 +850,52 @@
 
     $('btn-b2b-exemplo').addEventListener('click', loadExample);
     $('btn-b2b-limpar').addEventListener('click', clearAll);
+
+    var btnExportJson = $('btn-b2b-export-json');
+    if (btnExportJson) btnExportJson.addEventListener('click', exportJSON);
+
+    var inpImport = $('input-b2b-import-json');
+    if (inpImport) {
+      inpImport.addEventListener('change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(e.target.result);
+            if (applyB2BState(parsed)) {
+              updateAll();
+              showActionFeedback('Diagnóstico B2B importado com sucesso!', false);
+            } else {
+              showActionFeedback('Arquivo JSON não reconhecido.', true);
+            }
+          } catch (err) {
+            showActionFeedback('Não foi possível ler o arquivo JSON selecionado.', true);
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    var btnCopyIA = $('btn-b2b-copy-ia');
+    if (btnCopyIA) {
+      btnCopyIA.addEventListener('click', function () {
+        var d = getInputs();
+        var r = calculate(d);
+        var govItems = buildGovernanceItems(d, r);
+        var txt = buildIABriefing(d, r, govItems);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            showActionFeedback('Briefing estruturado copiado! Cole na sua IA para gerar o estudo detalhado.', false);
+          });
+        } else {
+          showActionFeedback('Clipboard indisponível neste navegador. Use Salvar .json ou PDF.', true);
+        }
+      });
+    }
+
+    var btnSendSaas = $('btn-b2b-send-saas');
+    if (btnSendSaas) btnSendSaas.addEventListener('click', dispatchToSaasAndEmail);
 
     function triggerExportPDF() {
       updateAll();
