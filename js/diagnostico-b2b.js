@@ -104,16 +104,116 @@
     });
   }
 
+  // ==================== REPEATER INDIVIDUAL DE VEÍCULOS ====================
+
+  function tplVeiculo(data, idx) {
+    var d = data || {};
+    var cat = d.categoria === 'utilitario' ? 'utilitario' : 'leve';
+    return (
+      '<div class="repeater-item b2b-veiculo-item">' +
+        '<div class="repeater-item-top">' +
+          '<strong>Veículo #' + idx + '</strong>' +
+          '<button type="button" class="btn-remove-item" data-remove-veiculo>Remover</button>' +
+        '</div>' +
+        '<div class="b2b-veiculo-grid">' +
+          '<div class="b2b-field">' +
+            '<label>Categoria / IPVA MG</label>' +
+            '<select data-vf="categoria">' +
+              '<option value="leve"' + (cat === 'leve' ? ' selected' : '') + '>Automóvel / Utilitário Leve (4%)</option>' +
+              '<option value="utilitario"' + (cat === 'utilitario' ? ' selected' : '') + '>Picape / Caminhonete / Van / Furgão (3%)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Modelo / Identificação</label>' +
+            '<input type="text" data-vf="modelo" value="' + esc(d.modelo || '') + '" placeholder="Ex.: Toyota Hilux SRX">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Ano</label>' +
+            '<input type="number" data-vf="ano" min="1980" max="2030" step="1" value="' + esc(d.ano || '') + '" placeholder="2024">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Valor (R$)</label>' +
+            '<input type="text" data-vf="valor" data-money inputmode="decimal" value="' + esc(d.valorRaw || (d.valor ? Number(d.valor).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Ex.: 180.000">' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renumberVeiculos() {
+    var list = $('b2b-veiculos-list');
+    if (!list) return;
+    list.querySelectorAll('.b2b-veiculo-item').forEach(function (item, idx) {
+      var title = item.querySelector('.repeater-item-top strong');
+      if (title) title.textContent = 'Veículo #' + (idx + 1);
+    });
+  }
+
+  function addVeiculoRow(data) {
+    var list = $('b2b-veiculos-list');
+    if (!list) return;
+    var idx = list.querySelectorAll('.b2b-veiculo-item').length + 1;
+    list.insertAdjacentHTML('beforeend', tplVeiculo(data || {}, idx));
+  }
+
+  function setVeiculos(arr) {
+    var list = $('b2b-veiculos-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (Array.isArray(arr) && arr.length > 0) {
+      arr.forEach(function (v) { addVeiculoRow(v); });
+    } else {
+      addVeiculoRow({});
+    }
+  }
+
+  function getVeiculos() {
+    var list = $('b2b-veiculos-list');
+    if (!list) return [];
+    var out = [];
+    list.querySelectorAll('.b2b-veiculo-item').forEach(function (item) {
+      var catEl = item.querySelector('[data-vf="categoria"]');
+      var modEl = item.querySelector('[data-vf="modelo"]');
+      var anoEl = item.querySelector('[data-vf="ano"]');
+      var valEl = item.querySelector('[data-vf="valor"]');
+      var categoria = catEl ? catEl.value : 'leve';
+      var modelo = modEl ? modEl.value.trim() : '';
+      var anoStr = anoEl ? anoEl.value.trim() : '';
+      var ano = anoStr ? parseInt(anoStr, 10) : null;
+      var valorRaw = valEl ? valEl.value.trim() : '';
+      var valor = parseBRL(valorRaw);
+      out.push({
+        categoria: categoria,
+        modelo: modelo,
+        ano: (ano && !isNaN(ano)) ? ano : null,
+        valorRaw: valorRaw,
+        valor: valor
+      });
+    });
+    return out;
+  }
+
   // ==================== CÁLCULO PRINCIPAL EM TEMPO REAL ====================
 
   function getInputs() {
-    var qtdLeves = Math.max(0, parseFloat($('qtd-leves').value) || 0);
-    var valLeves = parseBRL($('val-leves').value);
-    var qtdUtil = Math.max(0, parseFloat($('qtd-util').value) || 0);
-    var valUtil = parseBRL($('val-util').value);
+    var veiculos = getVeiculos();
+    var qtdLeves = 0;
+    var qtdUtil = 0;
+    var valorFrotaLeves = 0;
+    var valorFrotaUtil = 0;
 
-    var valorFrotaLeves = qtdLeves * valLeves;
-    var valorFrotaUtil = qtdUtil * valUtil;
+    veiculos.forEach(function (v) {
+      var temDado = v.valor > 0 || v.modelo !== '' || v.ano !== null;
+      if (!temDado) return;
+      if (v.categoria === 'utilitario') {
+        qtdUtil += 1;
+        valorFrotaUtil += v.valor;
+      } else {
+        qtdLeves += 1;
+        valorFrotaLeves += v.valor;
+      }
+    });
+
     var valorTotalFrota = valorFrotaLeves + valorFrotaUtil;
 
     var autoFrota = $('aluguel-frota-auto').checked;
@@ -156,10 +256,9 @@
     return {
       clienteNome: ($('b2b-cliente-nome').value || 'Cliente B2B').trim(),
       reuniaoData: $('b2b-reuniao-data').value || '',
+      veiculos: veiculos.filter(function (v) { return v.valor > 0 || v.modelo !== '' || v.ano !== null; }),
       qtdLeves: qtdLeves,
-      valLeves: valLeves,
       qtdUtil: qtdUtil,
-      valUtil: valUtil,
       valorFrotaLeves: valorFrotaLeves,
       valorFrotaUtil: valorFrotaUtil,
       valorTotalFrota: valorTotalFrota,
@@ -362,14 +461,17 @@
     }[d.situacaoGalpao] || '—';
 
     var linhasP1 = [];
-    if (d.qtdLeves > 0 || d.valLeves > 0) {
-      linhasP1.push('<div><strong>Automóveis / Leves (4%):</strong> ' + d.qtdLeves + ' un. × ' + formatBRL(d.valLeves) + ' = ' + formatBRL(d.valorFrotaLeves) + '</div>');
-    }
-    if (d.qtdUtil > 0 || d.valUtil > 0) {
-      linhasP1.push('<div><strong>Picapes / Vans / Furgões (3%):</strong> ' + d.qtdUtil + ' un. × ' + formatBRL(d.valUtil) + ' = ' + formatBRL(d.valorFrotaUtil) + '</div>');
+    if (d.veiculos && d.veiculos.length > 0) {
+      d.veiculos.forEach(function (v, idx) {
+        var catLbl = v.categoria === 'utilitario' ? 'Picape/Van (3%)' : 'Leve (4%)';
+        var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
+        linhasP1.push(
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ']:</strong> ' + formatBRL(v.valor) + '</div>'
+        );
+      });
     }
     if (d.valorTotalFrota > 0) {
-      linhasP1.push('<div><strong>Valor Total da Frota:</strong> ' + formatBRL(d.valorTotalFrota) + '</div>');
+      linhasP1.push('<div><strong>Valor Total da Frota (' + d.qtdLeves + ' leves + ' + d.qtdUtil + ' util.):</strong> ' + formatBRL(d.valorTotalFrota) + '</div>');
     }
     if (d.aluguelFrotaMensal > 0) {
       linhasP1.push('<div><strong>Locação Mensal Estimada:</strong> ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional)</div>');
@@ -443,6 +545,13 @@
     // Cabeçalho dinâmico do painel de resultados
     var dataFmt = formatDateBR(d.reuniaoData);
     $('res-meta-cliente').textContent = d.clienteNome + ' • Reunião de ' + dataFmt;
+
+    var totalQtd = d.qtdLeves + d.qtdUtil;
+    var badgeQtd = $('p1-resumo-qtd');
+    if (badgeQtd) {
+      badgeQtd.textContent = totalQtd + (totalQtd === 1 ? ' veículo cadastrado' : ' veículos cadastrados') +
+        (totalQtd > 0 ? ' (' + d.qtdLeves + ' leves, ' + d.qtdUtil + ' util.)' : '');
+    }
 
     // Mini KPIs Parte 1
     $('p1-valor-frota').textContent = formatBRL(d.valorTotalFrota);
@@ -524,7 +633,6 @@
 
   var FIELD_IDS = [
     'b2b-cliente-nome', 'b2b-cliente-contato', 'b2b-reuniao-data',
-    'qtd-leves', 'val-leves', 'qtd-util', 'val-util',
     'novas-aquisicoes', 'aluguel-frota', 'pct-operacional',
     'regime-spe', 'aliq-simples', 'situacao-frota',
     'situacao-galpao', 'val-galpao', 'aluguel-galpao', 'val-maquinas',
@@ -553,6 +661,7 @@
       honeypot: hp ? hp.value : '',
       consent_lgpd: true,
       raw_fields: rawFields,
+      veiculos: getVeiculos(),
       inputs: d,
       resultados: r
     };
@@ -573,6 +682,10 @@
         el.checked = rf[id];
       }
     });
+    var vList = state.veiculos || (state.inputs && state.inputs.veiculos);
+    if (Array.isArray(vList)) {
+      setVeiculos(vList);
+    }
     return true;
   }
 
@@ -647,9 +760,15 @@
       '',
       '## 2. PREMISSAS LEVANTADAS NA REUNIÃO',
       '### Parte 1 — Frota Operacional e SPE Locadora Pura',
-      '- Automóveis / Utilitários Leves (4% MG): ' + d.qtdLeves + ' un. x ' + formatBRL(d.valLeves) + ' = ' + formatBRL(d.valorFrotaLeves),
-      '- Caminhonetes / Picapes / Vans / Furgões (3% MG): ' + d.qtdUtil + ' un. x ' + formatBRL(d.valUtil) + ' = ' + formatBRL(d.valorFrotaUtil),
-      '- Valor Total da Frota: ' + formatBRL(d.valorTotalFrota),
+      '- Automóveis / Utilitários Leves (4% MG): ' + d.qtdLeves + ' un. | Subtotal: ' + formatBRL(d.valorFrotaLeves),
+      '- Caminhonetes / Picapes / Vans / Furgões (3% MG): ' + d.qtdUtil + ' un. | Subtotal: ' + formatBRL(d.valorFrotaUtil),
+      '- Valor Total da Frota: ' + formatBRL(d.valorTotalFrota)
+    ].concat(
+      (d.veiculos || []).map(function (v, idx) {
+        var catLbl = v.categoria === 'utilitario' ? 'Picape/Van 3%' : 'Leve 4%';
+        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + formatBRL(v.valor);
+      })
+    ).concat([
       '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
       '- Novas Aquisições (12 meses): ' + formatBRL(d.novasAquisicoes),
       '- Regime da SPE Locadora: ' + regimeSpeTxt + ' (isenta de ISS - SV 31 STF)',
@@ -670,7 +789,7 @@
       '- Independência Cadastral de Empresas Vinculadas: ' + d.statusCadastral,
       '',
       '## 3. PLANO DE GOVERNANÇA E PRÓXIMOS PASSOS'
-    ];
+    ]);
 
     govItems.forEach(function (g) {
       lines.push('- **' + g.title + ':** ' + g.desc);
@@ -762,10 +881,12 @@
   function loadExample() {
     $('b2b-cliente-nome').value = 'Grupo CW';
     if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '(31) 99999-0000';
-    $('qtd-leves').value = '12';
-    $('val-leves').value = '95.000';
-    $('qtd-util').value = '8';
-    $('val-util').value = '180.000';
+    setVeiculos([
+      { categoria: 'leve', modelo: 'VW Polo Track', ano: 2024, valor: 88000 },
+      { categoria: 'leve', modelo: 'Fiat Argo Drive', ano: 2023, valor: 82000 },
+      { categoria: 'utilitario', modelo: 'Toyota Hilux SRX 4x4', ano: 2025, valor: 310000 },
+      { categoria: 'utilitario', modelo: 'Fiat Strada Freedom CD', ano: 2024, valor: 125000 }
+    ]);
     $('novas-aquisicoes').value = '600.000';
     $('aluguel-frota-auto').checked = true;
     $('pct-operacional').value = '100';
@@ -793,6 +914,7 @@
     localStorage.removeItem(STORAGE_KEY);
     $('b2b-form').reset();
     if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '';
+    setVeiculos([{}]);
     $('pct-operacional').value = '100';
     $('num-socios').value = '2';
     $('aluguel-frota-auto').checked = true;
@@ -804,7 +926,32 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initChrome();
-    loadDraft();
+    var restored = loadDraft();
+    if (!restored || !$('b2b-veiculos-list').querySelector('.b2b-veiculo-item')) {
+      setVeiculos([{}]);
+    }
+
+    var btnAddVeic = $('btn-add-veiculo-b2b');
+    if (btnAddVeic) {
+      btnAddVeic.addEventListener('click', function () {
+        addVeiculoRow({});
+        updateAll();
+      });
+    }
+
+    var listVeic = $('b2b-veiculos-list');
+    if (listVeic) {
+      listVeic.addEventListener('click', function (ev) {
+        var rm = ev.target.closest('[data-remove-veiculo]');
+        if (!rm) return;
+        var item = rm.closest('.b2b-veiculo-item');
+        if (item) {
+          item.remove();
+          renumberVeiculos();
+          updateAll();
+        }
+      });
+    }
 
     // Abas e botões de navegação entre as 3 etapas
     document.querySelectorAll('[data-b2b-step]').forEach(function (btn) {

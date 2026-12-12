@@ -439,6 +439,15 @@
       margin-bottom: 0;
     }
 
+    .b2b-veiculo-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1.25fr .65fr .95fr;
+      gap: 12px;
+    }
+    .b2b-veiculo-grid .b2b-field {
+      margin-bottom: 0;
+    }
+
     @media (max-width: 980px) {
       .b2b-workspace {
         grid-template-columns: 1fr;
@@ -449,11 +458,15 @@
       .b2b-meeting-bar {
         grid-template-columns: 1fr;
       }
+      .b2b-veiculo-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
     @media (max-width: 680px) {
       .b2b-steps-tabs,
       .field-grid-2,
-      .b2b-inline-kpis {
+      .b2b-inline-kpis,
+      .b2b-veiculo-grid {
         grid-template-columns: 1fr;
       }
       .b2b-results-body {
@@ -710,29 +723,22 @@
                     </div>
                   </div>
 
-                  <h3 class="diag-subhead" style="margin-top: 0;">Composição da Frota Atual</h3>
-                  <div class="field-grid-2">
-                    <div class="b2b-field">
-                      <label for="qtd-leves">Qtd. Automóveis / Utilitários Leves</label>
-                      <input type="number" id="qtd-leves" min="0" step="1" placeholder="Ex.: 12">
-                      <small class="hint">Alíquota padrão IPVA MG: <strong>4%</strong> (cai para 1% na SPE).</small>
-                    </div>
-                    <div class="b2b-field">
-                      <label for="val-leves">Valor Médio por Veículo Leve (R$)</label>
-                      <input type="text" id="val-leves" data-money inputmode="decimal" placeholder="Ex.: 95.000">
-                    </div>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+                    <h3 class="diag-subhead" style="margin:0; border:none; padding:0;">Cadastro Individual de Veículos da Frota</h3>
+                    <span id="p1-resumo-qtd" style="font-size:.82rem; font-weight:700; color:var(--verde-800); background:var(--verde-50); border:1px solid var(--verde-200); padding:4px 10px; border-radius:999px;">0 veículos cadastrados</span>
+                  </div>
+                  <p style="font-size:.84rem; color:var(--tinta-3); margin:-6px 0 14px;">
+                    Cadastre cada veículo informando categoria (IPVA MG: <strong>4%</strong> leves ou <strong>3%</strong> picapes/vans/furgões), modelo, ano e valor estimado.
+                  </p>
+
+                  <div class="repeater-list" id="b2b-veiculos-list">
+                    <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
                   </div>
 
-                  <div class="field-grid-2">
-                    <div class="b2b-field">
-                      <label for="qtd-util">Qtd. Caminhonetes / Picapes / Vans / Furgões</label>
-                      <input type="number" id="qtd-util" min="0" step="1" placeholder="Ex.: 8">
-                      <small class="hint">Alíquota padrão IPVA MG: <strong>3%</strong> (cai para 1% na SPE).</small>
-                    </div>
-                    <div class="b2b-field">
-                      <label for="val-util">Valor Médio por Utilitário/Picape (R$)</label>
-                      <input type="text" id="val-util" data-money inputmode="decimal" placeholder="Ex.: 180.000">
-                    </div>
+                  <div style="margin-bottom: 18px;">
+                    <button type="button" class="btn-add-item" id="btn-add-veiculo-b2b">
+                      + Adicionar Veículo
+                    </button>
                   </div>
 
                   <h3 class="diag-subhead">Expansão, Locação e Regime da SPE</h3>
