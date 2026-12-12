@@ -1,0 +1,615 @@
+/**
+ * Raízes Proteção Patrimonial Rural — Diagnóstico Tributário, Societário e Patrimonial (B2B)
+ * Reunião consultiva ao vivo: Lucro Real + Frota Operacional + SPE Locadora (MG) + Visão 2026.
+ */
+
+(function () {
+  'use strict';
+
+  var brlFormatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  function formatBRL(val) {
+    var n = Number(val) || 0;
+    return brlFormatter.format(n);
+  }
+
+  function parseBRL(val) {
+    if (val === null || val === undefined) return 0;
+    var s = String(val).replace(/[^\d,.-]/g, '').trim();
+    if (!s) return 0;
+    if (s.indexOf(',') > -1) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      var parts = s.split('.');
+      if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+        s = s.replace(/\./g, '');
+      }
+    }
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : Math.max(0, n);
+  }
+
+  function formatMoneyInput(input) {
+    var v = parseBRL(input.value);
+    if (v > 0) {
+      input.value = v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    } else {
+      input.value = '';
+    }
+  }
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function formatDateBR(isoDate) {
+    if (!isoDate || isoDate.indexOf('-') === -1) return isoDate || '—';
+    var p = isoDate.split('-');
+    if (p.length !== 3) return isoDate;
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  // ==================== MENU MOBILE & DATA INICIAL ====================
+
+  function initChrome() {
+    var toggle = document.querySelector('.menu-toggle');
+    var links = $('menu-links');
+    if (toggle && links) {
+      toggle.addEventListener('click', function () {
+        var isOpen = links.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
+    var anoEl = $('ano');
+    if (anoEl) anoEl.textContent = new Date().getFullYear();
+
+    var dataEl = $('b2b-reuniao-data');
+    if (dataEl && !dataEl.value) {
+      var now = new Date();
+      var yyyy = now.getFullYear();
+      var mm = String(now.getMonth() + 1).padStart(2, '0');
+      var dd = String(now.getDate()).padStart(2, '0');
+      dataEl.value = yyyy + '-' + mm + '-' + dd;
+    }
+  }
+
+  // ==================== NAVEGAÇÃO ENTRE AS 3 PARTES ====================
+
+  function switchB2BStep(step) {
+    var s = String(step);
+    document.querySelectorAll('[data-b2b-step]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-b2b-step') === s);
+    });
+    document.querySelectorAll('[data-b2b-panel]').forEach(function (panel) {
+      panel.classList.toggle('active', panel.getAttribute('data-b2b-panel') === s);
+    });
+  }
+
+  // ==================== CÁLCULO PRINCIPAL EM TEMPO REAL ====================
+
+  function getInputs() {
+    var qtdLeves = Math.max(0, parseFloat($('qtd-leves').value) || 0);
+    var valLeves = parseBRL($('val-leves').value);
+    var qtdUtil = Math.max(0, parseFloat($('qtd-util').value) || 0);
+    var valUtil = parseBRL($('val-util').value);
+
+    var valorFrotaLeves = qtdLeves * valLeves;
+    var valorFrotaUtil = qtdUtil * valUtil;
+    var valorTotalFrota = valorFrotaLeves + valorFrotaUtil;
+
+    var autoFrota = $('aluguel-frota-auto').checked;
+    if (autoFrota) {
+      var estFrota = Math.round(valorTotalFrota * 0.03);
+      $('aluguel-frota').value = estFrota > 0
+        ? estFrota.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+        : '';
+    }
+    var aluguelFrotaMensal = parseBRL($('aluguel-frota').value);
+
+    var novasAquisicoes = parseBRL($('novas-aquisicoes').value);
+    var pctOperacional = Math.min(100, Math.max(0, parseFloat($('pct-operacional').value) || 0));
+    var regimeSpe = $('regime-spe').value; // 'presumido' | 'simples'
+    var aliqSimples = Math.min(11, Math.max(6, parseFloat($('aliq-simples').value) || 6));
+    var situacaoFrota = $('situacao-frota').value; // 'cnpj_principal' | 'nova_spe'
+
+    // Parte 2
+    var situacaoGalpao = $('situacao-galpao').value; // 'cpf_socios' | 'cnpj_principal' | 'terceiros'
+    var valGalpao = parseBRL($('val-galpao').value);
+    var autoGalpao = $('aluguel-galpao-auto').checked;
+    if (autoGalpao) {
+      var estGalpao = Math.round(valGalpao * 0.007);
+      $('aluguel-galpao').value = estGalpao > 0
+        ? estGalpao.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+        : '';
+    }
+    var aluguelGalpaoMensal = parseBRL($('aluguel-galpao').value);
+    var valMaquinas = parseBRL($('val-maquinas').value);
+
+    // Parte 3
+    var numSocios = Math.max(1, parseInt($('num-socios').value, 10) || 1);
+    var faixaDividendos = $('faixa-dividendos').value; // 'ate_50k' | 'acima_50k'
+    var valExcedenteDiv = parseBRL($('val-excedente-div').value);
+    var qtdImoveisPF = Math.max(0, parseInt($('qtd-imoveis-pf').value, 10) || 0);
+    var rendaAluguelPF = parseBRL($('renda-aluguel-pf').value);
+    var regimeBens = $('regime-bens').value;
+    var statusCadastral = $('status-cadastral').value;
+
+    return {
+      clienteNome: ($('b2b-cliente-nome').value || 'Cliente B2B').trim(),
+      reuniaoData: $('b2b-reuniao-data').value || '',
+      qtdLeves: qtdLeves,
+      valLeves: valLeves,
+      qtdUtil: qtdUtil,
+      valUtil: valUtil,
+      valorFrotaLeves: valorFrotaLeves,
+      valorFrotaUtil: valorFrotaUtil,
+      valorTotalFrota: valorTotalFrota,
+      novasAquisicoes: novasAquisicoes,
+      aluguelFrotaMensal: aluguelFrotaMensal,
+      pctOperacional: pctOperacional,
+      regimeSpe: regimeSpe,
+      aliqSimples: aliqSimples,
+      situacaoFrota: situacaoFrota,
+      situacaoGalpao: situacaoGalpao,
+      valGalpao: valGalpao,
+      aluguelGalpaoMensal: aluguelGalpaoMensal,
+      valMaquinas: valMaquinas,
+      numSocios: numSocios,
+      faixaDividendos: faixaDividendos,
+      valExcedenteDiv: valExcedenteDiv,
+      qtdImoveisPF: qtdImoveisPF,
+      rendaAluguelPF: rendaAluguelPF,
+      regimeBens: regimeBens,
+      statusCadastral: statusCadastral
+    };
+  }
+
+  function calculate(d) {
+    // 1. IPVA MG (Lei 14.937/2003): 4% leves, 3% picapes/vans -> 1% na SPE Locadora
+    var ipvaAtualAnual = (d.valorFrotaLeves * 0.04) + (d.valorFrotaUtil * 0.03);
+    var ipvaSpeAnual = d.valorTotalFrota * 0.01;
+    var econIpvaAnual = Math.max(0, ipvaAtualAnual - ipvaSpeAnual);
+    var econIpvaMensal = econIpvaAnual / 12;
+
+    // 2. Arbitragem na Locação de Frota (Lucro Real vs. SPE Locadora)
+    var beneficioIrpjCsllMensal = d.aluguelFrotaMensal * 0.34;
+    var creditoPisCofinsMensal = d.aluguelFrotaMensal * (d.pctOperacional / 100) * 0.0925;
+    var beneficioBrutoFrotaMensal = beneficioIrpjCsllMensal + creditoPisCofinsMensal;
+
+    var aliqSpe = d.regimeSpe === 'simples' ? (d.aliqSimples / 100) : 0.1453;
+    var impostoSpeMensal = d.aluguelFrotaMensal * aliqSpe;
+
+    var econFrotaMensal = beneficioBrutoFrotaMensal - impostoSpeMensal;
+    var econFrotaAnual = econFrotaMensal * 12;
+
+    // 3. Compra Direta / Frotista (Capex pontual 15%)
+    var econCapex = d.novasAquisicoes * 0.15;
+
+    // 4. Galpão Operacional (Holding Imobiliária 11,33% vs. 34% Lucro Real / até 27,5% IRPF)
+    var deducaoGalpaoMensal = 0;
+    var cargaHoldingGalpaoMensal = 0;
+    var econGalpaoMensal = 0;
+    var econGalpaoAnual = 0;
+    var econGalpaoVsIrpfMensal = 0;
+
+    if (d.situacaoGalpao === 'cpf_socios' && d.aluguelGalpaoMensal > 0) {
+      deducaoGalpaoMensal = d.aluguelGalpaoMensal * 0.34;
+      cargaHoldingGalpaoMensal = d.aluguelGalpaoMensal * 0.1133;
+      econGalpaoMensal = deducaoGalpaoMensal - cargaHoldingGalpaoMensal; // 22,67%
+      econGalpaoAnual = econGalpaoMensal * 12;
+      econGalpaoVsIrpfMensal = d.aluguelGalpaoMensal * (0.275 - 0.1133);
+    }
+
+    // 5. Dividendos 2026 (Lei 15.270/2025) - 10% IRRF sobre excedente acima de R$ 50k/mês
+    var irrfDivMensal = 0;
+    if (d.faixaDividendos === 'acima_50k' && d.valExcedenteDiv > 0) {
+      irrfDivMensal = d.numSocios * d.valExcedenteDiv * 0.10;
+    }
+    var econDivMensal = irrfDivMensal;
+    var econDivAnual = econDivMensal * 12;
+
+    // Totais Recorrentes
+    var totalRecorrenteMensal = econIpvaMensal + econFrotaMensal + econGalpaoMensal + econDivMensal;
+    var totalRecorrenteAnual = econIpvaAnual + econFrotaAnual + econGalpaoAnual + econDivAnual;
+
+    // Quadro Comparativo Anual (Atual vs. Otimizada)
+    var cargaFrotaAtualAnual = beneficioBrutoFrotaMensal * 12;
+    var cargaFrotaOtimAnual = impostoSpeMensal * 12;
+    var cargaGalpaoAtualAnual = deducaoGalpaoMensal * 12;
+    var cargaGalpaoOtimAnual = cargaHoldingGalpaoMensal * 12;
+    var cargaDivAtualAnual = econDivAnual;
+    var cargaDivOtimAnual = 0;
+
+    var totalCargaAtualAnual = ipvaAtualAnual + cargaFrotaAtualAnual + cargaGalpaoAtualAnual + cargaDivAtualAnual;
+    var totalCargaOtimAnual = ipvaSpeAnual + cargaFrotaOtimAnual + cargaGalpaoOtimAnual + cargaDivOtimAnual;
+
+    return {
+      ipvaAtualAnual: ipvaAtualAnual,
+      ipvaSpeAnual: ipvaSpeAnual,
+      econIpvaAnual: econIpvaAnual,
+      econIpvaMensal: econIpvaMensal,
+      beneficioBrutoFrotaMensal: beneficioBrutoFrotaMensal,
+      impostoSpeMensal: impostoSpeMensal,
+      aliqSpePct: aliqSpe * 100,
+      econFrotaMensal: econFrotaMensal,
+      econFrotaAnual: econFrotaAnual,
+      econCapex: econCapex,
+      deducaoGalpaoMensal: deducaoGalpaoMensal,
+      cargaHoldingGalpaoMensal: cargaHoldingGalpaoMensal,
+      econGalpaoMensal: econGalpaoMensal,
+      econGalpaoAnual: econGalpaoAnual,
+      econGalpaoVsIrpfMensal: econGalpaoVsIrpfMensal,
+      econDivMensal: econDivMensal,
+      econDivAnual: econDivAnual,
+      totalRecorrenteMensal: totalRecorrenteMensal,
+      totalRecorrenteAnual: totalRecorrenteAnual,
+      cargaFrotaAtualAnual: cargaFrotaAtualAnual,
+      cargaFrotaOtimAnual: cargaFrotaOtimAnual,
+      cargaGalpaoAtualAnual: cargaGalpaoAtualAnual,
+      cargaGalpaoOtimAnual: cargaGalpaoOtimAnual,
+      cargaDivAtualAnual: cargaDivAtualAnual,
+      cargaDivOtimAnual: cargaDivOtimAnual,
+      totalCargaAtualAnual: totalCargaAtualAnual,
+      totalCargaOtimAnual: totalCargaOtimAnual
+    };
+  }
+
+  // ==================== ATUALIZAÇÃO DA INTERFACE ====================
+
+  function buildGovernanceItems(d, r) {
+    var items = [];
+
+    if (d.statusCadastral === 'compartilhado' || d.statusCadastral === 'parcial') {
+      items.push({
+        warn: true,
+        title: '1. Segregação Urgente de Canais Cadastrais e Bancários',
+        desc: 'Adotar e-mail, telefone, endereço comercial e conta bancária exclusivos para a nova SPE e para a segunda empresa operacional, eliminando risco de confusão patrimonial ou desconsideração de autonomia.'
+      });
+    } else {
+      items.push({
+        warn: false,
+        title: '1. Manutenção da Independência Cadastral e Bancária',
+        desc: 'Preservar e-mail, telefone, contabilidade e contas bancárias segregadas entre a empresa principal, a SPE Locadora e a empresa de manutenção/equipamentos.'
+      });
+    }
+
+    items.push({
+      warn: false,
+      title: '2. Abertura da SPE Locadora Pura com Propósito Negocial (CNAEs Exclusivos)',
+      desc: 'Constituir a SPE com objeto exclusivo de locação de veículos sem condutor (CNAEs 77.11-0-00 e 77.19-5-99), contratos formais, faturamento recorrente e gestão própria (substância econômica — CTN art. 116, parágrafo único), no regime ' +
+        (d.regimeSpe === 'simples' ? 'Simples Nacional Anexo III (' + d.aliqSimples.toFixed(1).replace('.', ',') + '%)' : 'Lucro Presumido (14,53%)') +
+        ', isenta de ISS pela SV 31 do STF.'
+    });
+
+    items.push({
+      warn: false,
+      title: '3. Protocolo SIARE — Formulário 06.01.23 na SEF-MG',
+      desc: 'Solicitar enquadramento da alíquota reduzida de IPVA para 1% em Minas Gerais (Lei 14.937/2003), sem cobrança da taxa estadual de Regime Especial, antes do emplacamento ou transferência.'
+    });
+
+    if (d.situacaoFrota === 'cnpj_principal' && d.valorTotalFrota > 0) {
+      items.push({
+        warn: true,
+        title: '4. Análise Contábil Prévia da Frota (Valor Contábil × FIPE)',
+        desc: 'Confrontar o valor contábil depreciado dos veículos atuais com a Tabela FIPE antes da transferência para a SPE, evitando ganho de capital tributado em até 34% no Lucro Real.'
+      });
+    }
+
+    var regimeLabel = {
+      comunhao_parcial: 'Comunhão Parcial de Bens',
+      comunhao_universal: 'Comunhão Universal de Bens',
+      separacao_total: 'Separação Total de Bens'
+    }[d.regimeBens] || 'Regime dos Sócios';
+
+    items.push({
+      warn: d.regimeBens !== 'separacao_total',
+      title: '5. Proteção Societária Lícita e Acordo de Sócios (' + regimeLabel + ')',
+      desc: d.regimeBens === 'separacao_total'
+        ? 'Formalizar acordo de sócios prevendo regras de sucessão, avaliação de quotas e governança entre as empresas do grupo.'
+        : 'Estruturar acordo de sócios e cláusulas de incomunicabilidade/impenhorabilidade nas quotas da Holding, mitigando riscos sucessórios e conjugais sobre o patrimônio operacional.'
+    });
+
+    if (d.qtdImoveisPF > 0 || d.rendaAluguelPF > 0) {
+      items.push({
+        warn: false,
+        title: '6. Migração Oportuna de Imóveis Particulares na PF (' + d.qtdImoveisPF + ' imóvel/is)',
+        desc: 'Avaliar integralização em Holding Patrimonial para reduzir a carga sobre aluguéis de até 27,5% (IRPF) para 11,33%–14,53%, além de organizar a sucessão sem inventário.'
+      });
+    }
+
+    items.push({
+      warn: false,
+      title: 'Checklist Enxuto para Solicitar ao Contador',
+      desc: '• Balancete contábil recente da empresa principal (Lucro Real); • Relação do ativo imobilizado e frota (custo contábil depreciado × FIPE); • Contratos sociais consolidados e últimas alterações.'
+    });
+
+    return items;
+  }
+
+  function renderPrintSummary(d, r, govItems) {
+    var el = $('b2b-print-summary');
+    if (!el) return;
+
+    var situacaoFrotaTxt = d.situacaoFrota === 'cnpj_principal'
+      ? 'Registrada no CNPJ principal'
+      : 'Aquisição direta pela nova SPE';
+    var regimeSpeTxt = d.regimeSpe === 'simples'
+      ? 'Simples Nacional Anexo III (' + d.aliqSimples.toFixed(1).replace('.', ',') + '%)'
+      : 'Lucro Presumido (14,53%)';
+    var situacaoGalpaoTxt = {
+      cpf_socios: 'Próprio no CPF dos sócios',
+      cnpj_principal: 'Próprio no CNPJ da empresa principal',
+      terceiros: 'Alugado de terceiros'
+    }[d.situacaoGalpao] || '—';
+
+    var linhasP1 = [];
+    if (d.qtdLeves > 0 || d.valLeves > 0) {
+      linhasP1.push('<div><strong>Automóveis / Leves (4%):</strong> ' + d.qtdLeves + ' un. × ' + formatBRL(d.valLeves) + ' = ' + formatBRL(d.valorFrotaLeves) + '</div>');
+    }
+    if (d.qtdUtil > 0 || d.valUtil > 0) {
+      linhasP1.push('<div><strong>Picapes / Vans / Furgões (3%):</strong> ' + d.qtdUtil + ' un. × ' + formatBRL(d.valUtil) + ' = ' + formatBRL(d.valorFrotaUtil) + '</div>');
+    }
+    if (d.valorTotalFrota > 0) {
+      linhasP1.push('<div><strong>Valor Total da Frota:</strong> ' + formatBRL(d.valorTotalFrota) + '</div>');
+    }
+    if (d.aluguelFrotaMensal > 0) {
+      linhasP1.push('<div><strong>Locação Mensal Estimada:</strong> ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional)</div>');
+    }
+    if (d.novasAquisicoes > 0) {
+      linhasP1.push('<div><strong>Novas Aquisições (12m):</strong> ' + formatBRL(d.novasAquisicoes) + ' (Capex -15%: ' + formatBRL(r.econCapex) + ')</div>');
+    }
+    linhasP1.push('<div><strong>Regime da SPE Locadora:</strong> ' + esc(regimeSpeTxt) + '</div>');
+    linhasP1.push('<div><strong>Situação da Frota Atual:</strong> ' + esc(situacaoFrotaTxt) + '</div>');
+
+    var linhasP2 = [
+      '<div><strong>Situação do Galpão:</strong> ' + esc(situacaoGalpaoTxt) + '</div>'
+    ];
+    if (d.valGalpao > 0) {
+      linhasP2.push('<div><strong>Valor de Mercado do Galpão:</strong> ' + formatBRL(d.valGalpao) + '</div>');
+    }
+    if (d.aluguelGalpaoMensal > 0) {
+      linhasP2.push('<div><strong>Locação Mensal Equivalente:</strong> ' + formatBRL(d.aluguelGalpaoMensal) + '</div>');
+    }
+    if (d.valMaquinas > 0) {
+      linhasP2.push('<div><strong>Máquinas e Equipamentos:</strong> ' + formatBRL(d.valMaquinas) + '</div>');
+    }
+
+    var linhasP3 = [
+      '<div><strong>Sócios:</strong> ' + d.numSocios + '</div>',
+      '<div><strong>Dividendos / Sócio:</strong> ' + (d.faixaDividendos === 'acima_50k' ? 'Acima de R$ 50.000/mês' : 'Até R$ 50.000/mês') + '</div>'
+    ];
+    if (d.faixaDividendos === 'acima_50k' && d.valExcedenteDiv > 0) {
+      linhasP3.push('<div><strong>Excedente / Sócio:</strong> ' + formatBRL(d.valExcedenteDiv) + '/mês</div>');
+    }
+    if (d.qtdImoveisPF > 0) {
+      linhasP3.push('<div><strong>Imóveis Particulares (PF):</strong> ' + d.qtdImoveisPF + '</div>');
+    }
+    if (d.rendaAluguelPF > 0) {
+      linhasP3.push('<div><strong>Aluguéis Particulares (PF):</strong> ' + formatBRL(d.rendaAluguelPF) + '/mês</div>');
+    }
+
+    var govHtml = govItems.map(function (item) {
+      return '<li><strong>' + esc(item.title) + '</strong><span>' + esc(item.desc) + '</span></li>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="b2b-print-section">' +
+        '<h3>Premissas Levantadas — Parte 1: Frota e SPE Locadora Pura</h3>' +
+        '<div class="b2b-print-kv">' + linhasP1.join('') + '</div>' +
+      '</div>' +
+      '<div class="b2b-print-section">' +
+        '<h3>Premissas Levantadas — Parte 2: Galpão e Máquinas Industriais</h3>' +
+        '<div class="b2b-print-kv">' + linhasP2.join('') + '</div>' +
+      '</div>' +
+      '<div class="b2b-print-section">' +
+        '<h3>Premissas Levantadas — Parte 3: Sócios e Visão 2026</h3>' +
+        '<div class="b2b-print-kv">' + linhasP3.join('') + '</div>' +
+      '</div>' +
+      '<div class="b2b-print-section">' +
+        '<h3>Plano de Governança e Próximos Passos</h3>' +
+        '<ul class="b2b-gov-list">' + govHtml + '</ul>' +
+      '</div>';
+  }
+
+  function updateAll() {
+    var d = getInputs();
+
+    // Toggles condicionais de UI
+    $('wrap-aliquota-simples').style.display = d.regimeSpe === 'simples' ? 'flex' : 'none';
+    $('nota-transferencia-frota').style.display = d.situacaoFrota === 'cnpj_principal' ? 'block' : 'none';
+    $('wrap-excedente-dividendos').style.display = d.faixaDividendos === 'acima_50k' ? 'flex' : 'none';
+
+    var r = calculate(d);
+
+    // Cabeçalho dinâmico do painel de resultados
+    var dataFmt = formatDateBR(d.reuniaoData);
+    $('res-meta-cliente').textContent = d.clienteNome + ' • Reunião de ' + dataFmt;
+
+    // Mini KPIs Parte 1
+    $('p1-valor-frota').textContent = formatBRL(d.valorTotalFrota);
+    $('p1-ipva-econ').textContent = formatBRL(r.econIpvaAnual);
+    $('p1-loc-liq').textContent = formatBRL(r.econFrotaMensal);
+
+    // Mini KPIs Parte 2
+    $('p2-deducao').textContent = formatBRL(r.deducaoGalpaoMensal);
+    $('p2-holding').textContent = formatBRL(r.cargaHoldingGalpaoMensal);
+    $('p2-econ-anual').textContent = formatBRL(r.econGalpaoAnual);
+
+    // Nota dinâmica do galpão
+    var notaGalpao = $('nota-galpao-dinamica');
+    if (d.situacaoGalpao === 'cpf_socios') {
+      notaGalpao.className = 'b2b-note info';
+      notaGalpao.innerHTML =
+        '<strong>Arbitragem Imobiliária — Holding vs. IRPF (Galpão no CPF)</strong>' +
+        'Estruturando o imóvel via Holding Imobiliária (carga de <strong>11,33% a 14,53%</strong> vs. até <strong>27,5% no IRPF</strong>) e locando para a empresa no Lucro Real (dedução de <strong>34%</strong> de IRPJ/CSLL), o grupo apura economia líquida estimada de <strong>' + formatBRL(r.econGalpaoAnual) + '/ano</strong> (22,67% líquidos sobre o aluguel, considerando imóvel ainda não locado formalmente; caso já pague aluguel à PF, o ganho incremental é a redução de até 27,5% para 11,33%–14,53%).';
+    } else if (d.situacaoGalpao === 'cnpj_principal') {
+      notaGalpao.className = 'b2b-note warn';
+      notaGalpao.innerHTML =
+        '<strong>Galpão no CNPJ da Empresa Principal</strong>' +
+        'Como o imóvel já está no CNPJ operacional, eventual cisão ou integralização em Holding Patrimonial exige análise prévia de ITBI e valor contábil vs. mercado para blindagem patrimonial sem custo fiscal desnecessário.';
+    } else {
+      notaGalpao.className = 'b2b-note info';
+      notaGalpao.innerHTML =
+        '<strong>Galpão Alugado de Terceiros</strong>' +
+        'O aluguel pago a terceiros já é dedutível no Lucro Real (desde que necessário à atividade). Caso o grupo venha a adquirir sede própria no futuro, recomenda-se a aquisição já segregada em Holding Patrimonial.';
+    }
+
+    // Nota Dividendos 2026
+    var notaDiv = $('nota-dividendos-2026');
+    if (d.faixaDividendos === 'acima_50k' && d.valExcedenteDiv > 0) {
+      notaDiv.style.display = 'block';
+      $('texto-dividendos-2026').innerHTML =
+        'Com ' + d.numSocios + ' sócio(s) retirando <strong>' + formatBRL(d.valExcedenteDiv) + '/mês</strong> acima do limite de R$ 50.000/empresa na PF, a retenção estimada de 10% de IRRF seria de <strong>' + formatBRL(r.econDivMensal) + '/mês (' + formatBRL(r.econDivAnual) + '/ano)</strong>. Ao canalizar lucros isentos (PJ → PJ) via Holding para reinvestimento na frota ou imóveis, o grupo evita essa retenção.';
+    } else {
+      notaDiv.style.display = 'none';
+    }
+
+    // Painel Sticky Direito
+    $('res-econ-anual').textContent = formatBRL(r.totalRecorrenteAnual) + ' / ano';
+    $('res-econ-mensal').textContent = 'Equivalente a ' + formatBRL(r.totalRecorrenteMensal) + ' / mês';
+    $('res-capex-econ').textContent = formatBRL(r.econCapex);
+
+    $('brk-ipva').textContent = formatBRL(r.econIpvaAnual) + ' / ano';
+    $('brk-frota').textContent = formatBRL(r.econFrotaAnual) + ' / ano';
+    $('brk-galpao').textContent = formatBRL(r.econGalpaoAnual) + ' / ano';
+    $('brk-dividendos').textContent = formatBRL(r.econDivAnual) + ' / ano';
+
+    // Quadro Comparativo
+    $('cmp-ipva-atual').textContent = formatBRL(r.ipvaAtualAnual);
+    $('cmp-ipva-otim').textContent = formatBRL(r.ipvaSpeAnual);
+    $('cmp-frota-atual').textContent = formatBRL(r.cargaFrotaAtualAnual);
+    $('cmp-frota-otim').textContent = formatBRL(r.cargaFrotaOtimAnual);
+    $('cmp-galpao-atual').textContent = formatBRL(r.cargaGalpaoAtualAnual);
+    $('cmp-galpao-otim').textContent = formatBRL(r.cargaGalpaoOtimAnual);
+    $('cmp-div-atual').textContent = formatBRL(r.cargaDivAtualAnual);
+    $('cmp-div-otim').textContent = formatBRL(r.cargaDivOtimAnual);
+    $('cmp-total-atual').textContent = formatBRL(r.totalCargaAtualAnual);
+    $('cmp-total-otim').textContent = formatBRL(r.totalCargaOtimAnual);
+
+    // Plano de Governança
+    var govItems = buildGovernanceItems(d, r);
+    $('lista-governanca').innerHTML = govItems.map(function (item) {
+      return '<li class="' + (item.warn ? 'priority-warn' : '') + '">' +
+        '<strong>' + esc(item.title) + '</strong>' +
+        '<span>' + esc(item.desc) + '</span>' +
+      '</li>';
+    }).join('');
+
+    // Atualiza título da página para sair limpo no nome do PDF e área de impressão
+    document.title = 'Diagnóstico B2B — ' + d.clienteNome + ' | Raízes';
+    renderPrintSummary(d, r, govItems);
+  }
+
+  // ==================== EXEMPLO & LIMPAR ====================
+
+  function loadExample() {
+    $('b2b-cliente-nome').value = 'Grupo CW';
+    $('qtd-leves').value = '12';
+    $('val-leves').value = '95.000';
+    $('qtd-util').value = '8';
+    $('val-util').value = '180.000';
+    $('novas-aquisicoes').value = '600.000';
+    $('aluguel-frota-auto').checked = true;
+    $('pct-operacional').value = '100';
+    $('regime-spe').value = 'presumido';
+    $('situacao-frota').value = 'cnpj_principal';
+
+    $('situacao-galpao').value = 'cpf_socios';
+    $('val-galpao').value = '3.500.000';
+    $('aluguel-galpao-auto').checked = true;
+    $('val-maquinas').value = '1.200.000';
+
+    $('num-socios').value = '2';
+    $('faixa-dividendos').value = 'acima_50k';
+    $('val-excedente-div').value = '30.000';
+    $('qtd-imoveis-pf').value = '4';
+    $('renda-aluguel-pf').value = '18.000';
+    $('regime-bens').value = 'comunhao_parcial';
+    $('status-cadastral').value = 'compartilhado';
+
+    updateAll();
+  }
+
+  function clearAll() {
+    $('b2b-form').reset();
+    $('pct-operacional').value = '100';
+    $('num-socios').value = '2';
+    $('aluguel-frota-auto').checked = true;
+    $('aluguel-galpao-auto').checked = true;
+    updateAll();
+  }
+
+  // ==================== INICIALIZAÇÃO ====================
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initChrome();
+
+    // Abas e botões de navegação entre as 3 etapas
+    document.querySelectorAll('[data-b2b-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        switchB2BStep(btn.getAttribute('data-b2b-step'));
+      });
+    });
+    document.querySelectorAll('[data-b2b-goto]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        switchB2BStep(btn.getAttribute('data-b2b-goto'));
+        window.scrollTo({ top: 220, behavior: 'smooth' });
+      });
+    });
+
+    // Toggle Scroll Contínuo
+    var toggleAll = $('b2b-toggle-all');
+    if (toggleAll) {
+      toggleAll.addEventListener('change', function () {
+        var col = document.querySelector('.b2b-form-col');
+        if (col) col.classList.toggle('b2b-show-all', toggleAll.checked);
+      });
+    }
+
+    // Se usuário digitar manualmente no aluguel, desativa cálculo automático
+    $('aluguel-frota').addEventListener('input', function () {
+      $('aluguel-frota-auto').checked = false;
+    });
+    $('aluguel-galpao').addEventListener('input', function () {
+      $('aluguel-galpao-auto').checked = false;
+    });
+
+    // Recalcular em tempo real em qualquer input/select
+    var watchRoot = document.querySelector('main');
+    if (watchRoot) {
+      watchRoot.addEventListener('input', updateAll);
+      watchRoot.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.hasAttribute('data-money')) {
+          formatMoneyInput(ev.target);
+        }
+        updateAll();
+      });
+    }
+
+    $('btn-b2b-exemplo').addEventListener('click', loadExample);
+    $('btn-b2b-limpar').addEventListener('click', clearAll);
+
+    function triggerExportPDF() {
+      updateAll();
+      window.print();
+    }
+    $('btn-export-pdf').addEventListener('click', triggerExportPDF);
+    $('btn-export-pdf-bottom').addEventListener('click', triggerExportPDF);
+
+    updateAll();
+  });
+})();

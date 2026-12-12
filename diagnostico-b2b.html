@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#182E14">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="Raízes Proteção Patrimonial Rural">
+  <title>Diagnóstico Tributário, Societário e Patrimonial (B2B) | Raízes</title>
+  <meta name="description" content="Diagnóstico Tributário, Societário e Patrimonial Interativo (B2B) para empresas no Lucro Real com frota operacional.">
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/svg+xml" href="assets/simbolo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/favicon-180.png">
+  <link rel="stylesheet" href="css/raizes.css">
+
+  <style>
+    /* ============================================================
+       EXTENSÃO B2B — Herda 100% da paleta, fontes e tokens de raizes.css
+       ============================================================ */
+    .b2b-meeting-bar {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(230, 210, 170, 0.35);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+    .b2b-meeting-field label {
+      display: block;
+      font-size: .74rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--terra-200);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .b2b-meeting-field input {
+      width: 100%;
+      background: rgba(16, 33, 14, 0.55);
+      border: 1px solid rgba(230, 210, 170, 0.4);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: .95rem;
+      font-weight: 600;
+    }
+    .b2b-meeting-field input:focus {
+      outline: 2px solid var(--terra-500);
+      border-color: var(--terra-500);
+      background: rgba(16, 33, 14, 0.8);
+    }
+    .b2b-meeting-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Grid em Duas Colunas (Desktop) / Empilhado (Mobile) */
+    .b2b-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(350px, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .b2b-workspace > * {
+      min-width: 0;
+    }
+
+    /* Navegação fluida das 3 etapas */
+    .b2b-nav-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .b2b-steps-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1 1 520px;
+    }
+    .b2b-view-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--branco);
+      border: 1px solid var(--borda);
+      border-radius: var(--radius-sm);
+      padding: 9px 13px;
+      font-size: .84rem;
+      font-weight: 600;
+      color: var(--verde-900);
+      cursor: pointer;
+    }
+    .b2b-view-mode input {
+      accent-color: var(--verde-800);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .b2b-step-panel {
+      display: none;
+    }
+    .b2b-step-panel.active,
+    .b2b-show-all .b2b-step-panel {
+      display: block;
+    }
+
+    /* Campos e grades B2B */
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .b2b-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+    .b2b-field label {
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--verde-950);
+    }
+    .b2b-field small.hint {
+      font-size: .78rem;
+      color: var(--tinta-3);
+      line-height: 1.35;
+    }
+    .b2b-field input[type="text"],
+    .b2b-field input[type="number"],
+    .b2b-field select {
+      width: 100%;
+      background: var(--areia-clara);
+      border: 1px solid var(--borda-forte);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: .95rem;
+      color: var(--tinta);
+      transition: border-color .15s, background .15s;
+    }
+    .b2b-field input:focus,
+    .b2b-field select:focus {
+      background: #fff;
+      border-color: var(--verde-700);
+      outline: 2px solid rgba(58, 107, 42, 0.22);
+    }
+
+    .b2b-inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: .82rem;
+      color: var(--verde-800);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .b2b-inline-check input {
+      accent-color: var(--verde-800);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Caixas de feedback condicional e notas técnicas */
+    .b2b-note {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-top: 14px;
+      font-size: .88rem;
+      line-height: 1.5;
+      border: 1px solid var(--borda);
+      background: var(--areia-clara);
+    }
+    .b2b-note.info {
+      background: var(--verde-50);
+      border-color: var(--verde-200);
+      border-left: 4px solid var(--verde-700);
+      color: var(--verde-950);
+    }
+    .b2b-note.warn {
+      background: #FFF8EB;
+      border-color: var(--terra-200);
+      border-left: 4px solid var(--terra-500);
+      color: var(--terra-900);
+    }
+    .b2b-note strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: .92rem;
+    }
+
+    .b2b-inline-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--borda);
+    }
+    .b2b-mini-kpi {
+      background: var(--areia-clara);
+      border: 1px solid var(--borda);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .b2b-mini-kpi small {
+      display: block;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--tinta-3);
+      margin-bottom: 2px;
+    }
+    .b2b-mini-kpi strong {
+      font-size: 1.02rem;
+      color: var(--verde-900);
+      font-family: var(--display);
+    }
+
+    /* Coluna Direita — Painel Sticky de Resultados */
+    .b2b-results-panel {
+      position: sticky;
+      top: 86px;
+      background: var(--branco);
+      border: 1px solid var(--borda-forte);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .b2b-results-head {
+      background: linear-gradient(135deg, var(--verde-950) 0%, var(--verde-800) 100%);
+      color: #fff;
+      padding: 20px 24px;
+      border-bottom: 3px solid var(--terra-500);
+    }
+    .b2b-results-head .eyebrow {
+      color: var(--terra-200);
+      font-size: .72rem;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .b2b-results-head h2 {
+      color: #fff;
+      font-size: 1.28rem;
+      margin: 0;
+    }
+    .b2b-results-meta {
+      font-size: .82rem;
+      color: var(--terra-100);
+      margin-top: 4px;
+      opacity: .92;
+    }
+    .b2b-results-body {
+      padding: 22px 24px;
+    }
+
+    .b2b-hero-stat {
+      background: var(--verde-50);
+      border: 1px solid var(--verde-200);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .b2b-hero-stat small {
+      display: block;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--verde-800);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .b2b-hero-stat .big-val {
+      font-family: var(--display);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--verde-900);
+      line-height: 1.1;
+    }
+    .b2b-hero-stat .sub-val {
+      font-size: .88rem;
+      color: var(--tinta-2);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .b2b-capex-stat {
+      background: #FFF9EE;
+      border: 1px solid var(--terra-200);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .b2b-capex-stat small {
+      display: block;
+      font-size: .74rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--terra-800);
+      font-weight: 700;
+    }
+    .b2b-capex-stat span {
+      font-size: .8rem;
+      color: var(--tinta-3);
+    }
+    .b2b-capex-stat strong {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      color: var(--terra-700);
+      white-space: nowrap;
+    }
+
+    .b2b-breakdown {
+      list-style: none;
+      margin: 0 0 18px;
+      padding: 0;
+      border-top: 1px solid var(--borda);
+    }
+    .b2b-breakdown li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--borda);
+      font-size: .88rem;
+    }
+    .b2b-breakdown li span {
+      color: var(--tinta-2);
+    }
+    .b2b-breakdown li strong {
+      color: var(--verde-900);
+      white-space: nowrap;
+    }
+
+    .b2b-compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .84rem;
+      margin-bottom: 18px;
+    }
+    .b2b-compare-table th {
+      text-align: left;
+      padding: 8px 10px;
+      background: var(--areia);
+      color: var(--verde-950);
+      font-weight: 700;
+      border-bottom: 2px solid var(--borda-forte);
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .b2b-compare-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--borda);
+      color: var(--tinta);
+    }
+    .b2b-compare-table tr.total-row td {
+      font-weight: 700;
+      background: var(--verde-50);
+      color: var(--verde-900);
+      border-top: 2px solid var(--verde-200);
+    }
+    .b2b-compare-table .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Plano de Governança */
+    .b2b-gov-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .b2b-gov-list li {
+      background: var(--areia-clara);
+      border: 1px solid var(--borda);
+      border-left: 4px solid var(--verde-700);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+    .b2b-gov-list li.priority-warn {
+      border-left-color: var(--terra-500);
+      background: #FFF9EE;
+    }
+    .b2b-gov-list li strong {
+      color: var(--verde-900);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Relatório Executivo de Impressão (somente visível no @media print) */
+    .b2b-print-only {
+      display: none;
+    }
+
+    .b2b-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 18px;
+    }
+    .b2b-table-wrap .b2b-compare-table {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 980px) {
+      .b2b-workspace {
+        grid-template-columns: 1fr;
+      }
+      .b2b-results-panel {
+        position: static;
+      }
+      .b2b-meeting-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 680px) {
+      .b2b-steps-tabs,
+      .field-grid-2,
+      .b2b-inline-kpis {
+        grid-template-columns: 1fr;
+      }
+      .b2b-results-body {
+        padding: 18px 16px;
+      }
+      .b2b-capex-stat {
+        flex-wrap: wrap;
+      }
+      .b2b-breakdown li {
+        flex-wrap: wrap;
+        gap: 4px 12px;
+      }
+      .b2b-compare-table {
+        font-size: .78rem;
+      }
+      .b2b-compare-table th,
+      .b2b-compare-table td {
+        padding: 7px 6px;
+      }
+      .diag-step-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .diag-step-footer .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* ============================================================
+       IMPRESSÃO EXECUTIVA A4 (@media print)
+       Sobrescreve regras de .diag-panel de raizes.css para B2B
+       ============================================================ */
+    @media print {
+      .site-header, .site-footer, .b2b-nav-row, .diag-step-footer,
+      .b2b-meeting-actions, .no-print, .b2b-form-col {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #111 !important;
+        font-size: 10.5pt !important;
+        line-height: 1.45 !important;
+      }
+      .diag-hero {
+        background: #fff !important;
+        color: #182E14 !important;
+        padding: 10px 0 14px !important;
+        border-bottom: 2px solid #182E14 !important;
+      }
+      .diag-hero h1 {
+        color: #182E14 !important;
+        font-size: 17pt !important;
+        margin-bottom: 4px !important;
+      }
+      .diag-hero .eyebrow,
+      .diag-hero p.lead {
+        color: #4A5344 !important;
+        font-size: 9.5pt !important;
+      }
+      .b2b-meeting-bar {
+        background: #FAF6EE !important;
+        border: 1px solid #C8B79B !important;
+        padding: 8px 12px !important;
+        margin-top: 10px !important;
+        grid-template-columns: 2fr 1fr !important;
+      }
+      .b2b-meeting-field label {
+        color: #6E4E1C !important;
+      }
+      .b2b-meeting-field input {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        color: #10210E !important;
+        font-size: 10.5pt !important;
+      }
+      .b2b-workspace {
+        display: block !important;
+      }
+      .b2b-results-panel {
+        position: static !important;
+        box-shadow: none !important;
+        border: 1px solid #C8B79B !important;
+        margin-bottom: 18px !important;
+        break-inside: avoid;
+      }
+      .b2b-results-head {
+        background: #182E14 !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .b2b-print-only {
+        display: block !important;
+      }
+      .b2b-print-section {
+        border: 1px solid #E2D5BE;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+        break-inside: avoid;
+      }
+      .b2b-print-section h3 {
+        font-size: 12pt;
+        color: #182E14;
+        border-bottom: 1px solid #E2D5BE;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+      }
+      .b2b-print-kv {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px 16px;
+        font-size: 9.5pt;
+      }
+      .b2b-print-kv div strong {
+        color: #4A5344;
+        font-weight: 600;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o diagnóstico B2B</a>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="Raízes Proteção Patrimonial Rural">
+        <picture>
+          <source srcset="assets/simbolo-real-sm.webp" type="image/webp">
+          <img src="assets/simbolo-real-sm.png" alt="Símbolo Árvore Raízes" width="103" height="120">
+        </picture>
+        <span>RAÍZES<small>PROTEÇÃO PATRIMONIAL RURAL</small></span>
+      </a>
+
+      <nav aria-label="Navegação Principal">
+        <ul class="nav-links" id="menu-links">
+          <li><a href="index.html">Início</a></li>
+          <li><a href="holding-rural.html">Holding &amp; Sucessão</a></li>
+          <li><a href="avaliacao-fazendas/">Avaliação PTAM</a></li>
+          <li><a href="simulador.html">Simuladores</a></li>
+          <li><a href="diagnostico.html">Diagnóstico Rural</a></li>
+          <li><a href="diagnostico-b2b.html" aria-current="page" style="color: var(--verde-800); font-weight: 700;">Diagnóstico B2B</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-cta">
+        <a class="btn btn-wa" href="https://wa.me/5532920004387?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20consultiva%20sobre%20planejamento%20tribut%C3%A1rio%20B2B%20e%20locadora%20de%20frota." target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.5-.6.1-.2.2-.3.3-.5.1-.2 0-.4 0-.6 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.6.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3M12 21.5a9.5 9.5 0 0 1-4.8-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.5 9.5 0 1 1 12 21.5M12 2.5A11.5 11.5 0 0 0 2 19.8L.5 23.5l3.8-1A11.5 11.5 0 1 0 12 2.5"/></svg>
+          Falar com Especialista
+        </a>
+        <button class="menu-toggle" aria-label="Abrir Menu de Navegação" aria-expanded="false" aria-controls="menu-links">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+
+    <!-- ==================== HERO & CABEÇALHO DA REUNIÃO ==================== -->
+    <section class="diag-hero">
+      <div class="container">
+        <div class="eyebrow eyebrow-light">Reunião Consultiva B2B • Lucro Real &amp; Frota Operacional</div>
+        <h1>Diagnóstico Tributário, Societário e Patrimonial (B2B)</h1>
+        <p class="lead">
+          Simulador interativo ao vivo para estruturação de SPE Locadora Pura em Minas Gerais, arbitragem tributária no Lucro Real, segregação imobiliária e proteção societária de dividendos (Visão 2026).
+        </p>
+
+        <div class="b2b-meeting-bar">
+          <div class="b2b-meeting-field">
+            <label for="b2b-cliente-nome">Nome do Grupo / Cliente</label>
+            <input type="text" id="b2b-cliente-nome" value="Grupo CW" placeholder="Ex.: Grupo CW">
+          </div>
+          <div class="b2b-meeting-field">
+            <label for="b2b-reuniao-data">Data da Reunião</label>
+            <input type="date" id="b2b-reuniao-data">
+          </div>
+          <div class="b2b-meeting-actions no-print">
+            <button type="button" class="btn-ghost-light" id="btn-b2b-exemplo" title="Preencher cenário ilustrativo de reunião">
+              Carregar Exemplo
+            </button>
+            <button type="button" class="btn-ghost-light" id="btn-b2b-limpar" style="border-color: rgba(255,180,180,.4); color: #FFD6D6;">
+              Zerar Campos
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CORPO EM DUAS COLUNAS ==================== -->
+    <section style="padding: 36px 0 84px;">
+      <div class="container">
+        <div class="b2b-workspace">
+
+          <!-- COLUNA ESQUERDA: FORMULÁRIO CONVERSACIONAL EM 3 ETAPAS -->
+          <div class="b2b-form-col">
+
+            <div class="b2b-nav-row no-print">
+              <nav class="b2b-steps-tabs" aria-label="Etapas do Diagnóstico B2B">
+                <button type="button" class="diag-step-btn active" data-b2b-step="1">
+                  <span class="diag-step-num">Parte 1 de 3</span>
+                  <span class="diag-step-title">Frota &amp; SPE Locadora</span>
+                </button>
+                <button type="button" class="diag-step-btn" data-b2b-step="2">
+                  <span class="diag-step-num">Parte 2 de 3</span>
+                  <span class="diag-step-title">Galpão &amp; Máquinas</span>
+                </button>
+                <button type="button" class="diag-step-btn" data-b2b-step="3">
+                  <span class="diag-step-num">Parte 3 de 3</span>
+                  <span class="diag-step-title">Sócios &amp; Visão 2026</span>
+                </button>
+              </nav>
+
+              <label class="b2b-view-mode" title="Exibir todas as 3 etapas em scroll contínuo">
+                <input type="checkbox" id="b2b-toggle-all">
+                <span>Scroll contínuo</span>
+              </label>
+            </div>
+
+            <form id="b2b-form" novalidate>
+
+              <!-- ================= PARTE 1 ================= -->
+              <div class="b2b-step-panel active" id="b2b-step-1" data-b2b-panel="1">
+                <div class="diag-card">
+                  <div class="diag-card-header">
+                    <div>
+                      <h2>Parte 1: Frota Operacional e Locadora Pura (O Gancho)</h2>
+                      <p>Mapeamento do corte de IPVA em MG (Lei 14.937/2003), arbitragem de locação no Lucro Real e desconto de frotista.</p>
+                    </div>
+                  </div>
+
+                  <h3 class="diag-subhead" style="margin-top: 0;">Composição da Frota Atual</h3>
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="qtd-leves">Qtd. Automóveis / Utilitários Leves</label>
+                      <input type="number" id="qtd-leves" min="0" step="1" placeholder="Ex.: 12">
+                      <small class="hint">Alíquota padrão IPVA MG: <strong>4%</strong> (cai para 1% na SPE).</small>
+                    </div>
+                    <div class="b2b-field">
+                      <label for="val-leves">Valor Médio por Veículo Leve (R$)</label>
+                      <input type="text" id="val-leves" data-money inputmode="decimal" placeholder="Ex.: 95.000">
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="qtd-util">Qtd. Caminhonetes / Picapes / Vans / Furgões</label>
+                      <input type="number" id="qtd-util" min="0" step="1" placeholder="Ex.: 8">
+                      <small class="hint">Alíquota padrão IPVA MG: <strong>3%</strong> (cai para 1% na SPE).</small>
+                    </div>
+                    <div class="b2b-field">
+                      <label for="val-util">Valor Médio por Utilitário/Picape (R$)</label>
+                      <input type="text" id="val-util" data-money inputmode="decimal" placeholder="Ex.: 180.000">
+                    </div>
+                  </div>
+
+                  <h3 class="diag-subhead">Expansão, Locação e Regime da SPE</h3>
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="novas-aquisicoes">Novas Aquisições de Veículos (12 meses) (R$)</label>
+                      <input type="text" id="novas-aquisicoes" data-money inputmode="decimal" placeholder="Ex.: 600.000">
+                      <small class="hint">Venda direta / frotista via CNPJ da locadora: desconto médio estimado de 15%.</small>
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="aluguel-frota">Locação Mensal de Mercado da Frota (R$)</label>
+                      <input type="text" id="aluguel-frota" data-money inputmode="decimal" placeholder="Ex.: 77.400">
+                      <label class="b2b-inline-check">
+                        <input type="checkbox" id="aluguel-frota-auto" checked>
+                        <span>Calcular automático a ~3% a.m. sobre o valor da frota</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="pct-operacional">% da Frota usada por Equipes Técnicas em Campo</label>
+                      <input type="number" id="pct-operacional" min="0" max="100" step="5" value="100">
+                      <small class="hint">Define a base operacional que gera crédito de 9,25% de PIS/COFINS no Lucro Real.</small>
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="regime-spe">Regime Tributário da SPE Locadora Pura</label>
+                      <select id="regime-spe">
+                        <option value="presumido" selected>Lucro Presumido (14,53%)</option>
+                        <option value="simples">Simples Nacional Anexo III (6% a 11%)</option>
+                      </select>
+                      <small class="hint">Isenta de ISS pela Súmula Vinculante 31 do STF.</small>
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="b2b-field" id="wrap-aliquota-simples" style="display: none;">
+                      <label for="aliq-simples">Alíquota Efetiva Estimada — Simples Anexo III (%)</label>
+                      <input type="number" id="aliq-simples" min="6" max="11" step="0.5" value="6">
+                      <small class="hint">Faixa inicial de 6% até 11% conforme faturamento acumulado em 12 meses.</small>
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="situacao-frota">Situação da Frota Atual</label>
+                      <select id="situacao-frota">
+                        <option value="cnpj_principal">Já registrada no CNPJ da empresa principal</option>
+                        <option value="nova_spe">Será adquirida diretamente pela nova SPE</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="b2b-inline-kpis">
+                    <div class="b2b-mini-kpi">
+                      <small>Valor Total da Frota</small>
+                      <strong id="p1-valor-frota">R$ 0,00</strong>
+                    </div>
+                    <div class="b2b-mini-kpi">
+                      <small>Economia IPVA MG / Ano</small>
+                      <strong id="p1-ipva-econ">R$ 0,00</strong>
+                    </div>
+                    <div class="b2b-mini-kpi">
+                      <small>Arbitragem Locação / Mês</small>
+                      <strong id="p1-loc-liq">R$ 0,00</strong>
+                    </div>
+                  </div>
+
+                  <div class="b2b-note info">
+                    <strong>Base Legal — IPVA 1% em Minas Gerais (Lei Estadual nº 14.937/2003)</strong>
+                    Com SPE Locadora Pura constituída sob CNAEs exclusivos <code>77.11-0-00</code> e <code>77.19-5-99</code>, a frota locada em MG reduz o IPVA de 4% (leves) e 3% (picapes/furgões) para <strong>1%</strong>, sem cobrança de taxa estadual de Regime Especial.
+                  </div>
+
+                  <div class="b2b-note warn" id="nota-transferencia-frota">
+                    <strong>Nota Técnica — Transferência de Frota Existente (Valor Contábil vs. FIPE)</strong>
+                    Como a frota já está no CNPJ da empresa principal, é indispensável confrontar o <strong>valor contábil depreciado</strong> com a <strong>Tabela FIPE</strong> antes de transferir os veículos para a SPE, evitando tributação de ganho de capital de até <strong>34%</strong> (IRPJ/CSLL) na operação.
+                  </div>
+                </div>
+
+                <div class="diag-step-footer no-print">
+                  <span></span>
+                  <button type="button" class="btn btn-primary" data-b2b-goto="2">Avançar: Galpão &amp; Máquinas →</button>
+                </div>
+              </div>
+
+              <!-- ================= PARTE 2 ================= -->
+              <div class="b2b-step-panel" id="b2b-step-2" data-b2b-panel="2">
+                <div class="diag-card">
+                  <div class="diag-card-header">
+                    <div>
+                      <h2>Parte 2: Galpão Operacional, Imóveis e Máquinas (Expansão)</h2>
+                      <p>Eficiência tributária na locação da sede operacional e segregação segura de equipamentos industriais.</p>
+                    </div>
+                  </div>
+
+                  <div class="b2b-field">
+                    <label for="situacao-galpao">Situação do Galpão / Sede Operacional</label>
+                    <select id="situacao-galpao">
+                      <option value="cpf_socios">Próprio no CPF dos sócios</option>
+                      <option value="cnpj_principal">Próprio no CNPJ da empresa principal</option>
+                      <option value="terceiros">Alugado de terceiros</option>
+                    </select>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="val-galpao">Valor de Mercado Estimado do Galpão (R$)</label>
+                      <input type="text" id="val-galpao" data-money inputmode="decimal" placeholder="Ex.: 3.500.000">
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="aluguel-galpao">Valor de Locação Mensal Equivalente (R$)</label>
+                      <input type="text" id="aluguel-galpao" data-money inputmode="decimal" placeholder="Ex.: 24.500">
+                      <label class="b2b-inline-check">
+                        <input type="checkbox" id="aluguel-galpao-auto" checked>
+                        <span>Estimar automático (~0,7% a.m. do valor de mercado)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="b2b-field">
+                    <label for="val-maquinas">Valor Estimado de Máquinas e Equipamentos Industriais (R$)</label>
+                    <input type="text" id="val-maquinas" data-money inputmode="decimal" placeholder="Ex.: 1.200.000">
+                    <small class="hint">Equipamentos usados na operação ou locados entre empresas do grupo.</small>
+                  </div>
+
+                  <div class="b2b-inline-kpis">
+                    <div class="b2b-mini-kpi">
+                      <small>Dedução Lucro Real (34%)</small>
+                      <strong id="p2-deducao">R$ 0,00</strong>
+                    </div>
+                    <div class="b2b-mini-kpi">
+                      <small>Carga Holding (11,33%)</small>
+                      <strong id="p2-holding">R$ 0,00</strong>
+                    </div>
+                    <div class="b2b-mini-kpi">
+                      <small>Economia Líquida / Ano</small>
+                      <strong id="p2-econ-anual">R$ 0,00</strong>
+                    </div>
+                  </div>
+
+                  <div class="b2b-note info" id="nota-galpao-dinamica">
+                    <strong>Arbitragem Imobiliária — Holding vs. IRPF</strong>
+                    Estruturando o galpão via Holding Imobiliária (tributação de <strong>11,33% a 14,53%</strong> sobre o aluguel, frente a até <strong>27,5% no IRPF</strong>) e locando para a empresa no Lucro Real (dedução de <strong>34%</strong> de IRPJ/CSLL), o grupo gera ganho fiscal líquido recorrente de até <strong>22,67%</strong> do valor locado.
+                  </div>
+
+                  <div class="b2b-note warn">
+                    <strong>Orientação Societária — Segregação de Máquinas e Manutenção Industrial</strong>
+                    Mantenha a segunda empresa operacional focada em <strong>manutenção industrial e locação de equipamentos</strong>, sem misturar os CNAEs de locação de veículos (<code>77.11-0-00</code> e <code>77.19-5-99</code>). Essa separação preserva a exclusividade cadastral exigida pela SEF-MG para o <strong>IPVA de 1% gratuito</strong> na SPE Locadora.
+                  </div>
+                </div>
+
+                <div class="diag-step-footer no-print">
+                  <button type="button" class="btn btn-light" data-b2b-goto="1">← Voltar: Frota &amp; SPE</button>
+                  <button type="button" class="btn btn-primary" data-b2b-goto="3">Avançar: Sócios &amp; Visão 2026 →</button>
+                </div>
+              </div>
+
+              <!-- ================= PARTE 3 ================= -->
+              <div class="b2b-step-panel" id="b2b-step-3" data-b2b-panel="3">
+                <div class="diag-card">
+                  <div class="diag-card-header">
+                    <div>
+                      <h2>Parte 3: Sócios, Retiradas e Proteção Societária (Visão 2026)</h2>
+                      <p>Impacto da tributação de dividendos (Lei nº 15.270/2025), patrimônio particular e governança do grupo.</p>
+                    </div>
+                  </div>
+
+                  <h3 class="diag-subhead" style="margin-top: 0;">Sócios e Política de Dividendos</h3>
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="num-socios">Número de Sócios</label>
+                      <input type="number" id="num-socios" min="1" step="1" value="2">
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="faixa-dividendos">Retirada Mensal Média de Dividendos por Sócio</label>
+                      <select id="faixa-dividendos">
+                        <option value="ate_50k">Até R$ 50.000/mês por empresa</option>
+                        <option value="acima_50k">Acima de R$ 50.000/mês por empresa</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="b2b-field" id="wrap-excedente-dividendos" style="display: none;">
+                    <label for="val-excedente-div">Valor Mensal Excedente a R$ 50.000 por Sócio (R$)</label>
+                    <input type="text" id="val-excedente-div" data-money inputmode="decimal" placeholder="Ex.: 30.000">
+                    <small class="hint">Parcela acima de R$ 50.000/mês por empresa sujeita a 10% de IRRF na Pessoa Física (Lei nº 15.270/2025).</small>
+                  </div>
+
+                  <h3 class="diag-subhead">Patrimônio Particular e Governança</h3>
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="qtd-imoveis-pf">Imóveis Particulares na Pessoa Física</label>
+                      <input type="number" id="qtd-imoveis-pf" min="0" step="1" placeholder="Ex.: 4">
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="renda-aluguel-pf">Renda Mensal de Aluguéis Particulares (R$)</label>
+                      <input type="text" id="renda-aluguel-pf" data-money inputmode="decimal" placeholder="Ex.: 18.000">
+                      <small class="hint">Sujeita a até 27,5% no IRPF (vs. 11,33%–14,53% em Holding).</small>
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="b2b-field">
+                      <label for="regime-bens">Regime de Bens do Casamento dos Sócios</label>
+                      <select id="regime-bens">
+                        <option value="comunhao_parcial">Comunhão Parcial de Bens</option>
+                        <option value="comunhao_universal">Comunhão Universal de Bens</option>
+                        <option value="separacao_total">Separação Total de Bens</option>
+                      </select>
+                    </div>
+
+                    <div class="b2b-field">
+                      <label for="status-cadastral">Independência Cadastral de Empresas Vinculadas</label>
+                      <select id="status-cadastral">
+                        <option value="compartilhado">Compartilhados (mesmo e-mail/telefone/banco)</option>
+                        <option value="parcial">Parcialmente compartilhados</option>
+                        <option value="independente">Independentes (canais e contas próprios)</option>
+                      </select>
+                      <small class="hint">E-mail, telefone e conta bancária próprios evitam confusão patrimonial.</small>
+                    </div>
+                  </div>
+
+                  <div class="b2b-note info" id="nota-dividendos-2026" style="display: none;">
+                    <strong>Impacto Lei nº 15.270/2025 (Dividendos 2026)</strong>
+                    <span id="texto-dividendos-2026"></span>
+                  </div>
+
+                  <h3 class="diag-subhead">Plano de Governança e Próximos Passos</h3>
+                  <ul class="b2b-gov-list" id="lista-governanca">
+                    <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
+                  </ul>
+                </div>
+
+                <div class="diag-step-footer no-print">
+                  <button type="button" class="btn btn-light" data-b2b-goto="2">← Voltar: Galpão &amp; Máquinas</button>
+                  <button type="button" class="btn btn-terra" id="btn-export-pdf-bottom">Exportar Relatório Executivo (PDF)</button>
+                </div>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- COLUNA DIREITA: PAINEL FIXO (STICKY) DE RESULTADOS EM TEMPO REAL -->
+          <aside class="b2b-results-panel" aria-label="Resultados em Tempo Real">
+            <div class="b2b-results-head">
+              <span class="eyebrow">Apuração em Tempo Real</span>
+              <h2>Impacto Financeiro Estimado</h2>
+              <div class="b2b-results-meta" id="res-meta-cliente">Grupo CW • Reunião Consultiva</div>
+            </div>
+
+            <div class="b2b-results-body">
+              <div class="b2b-hero-stat">
+                <small>1. Economia Tributária Recorrente</small>
+                <div class="big-val" id="res-econ-anual">R$ 0,00 / ano</div>
+                <div class="sub-val" id="res-econ-mensal">Equivalente a R$ 0,00 / mês</div>
+              </div>
+
+              <div class="b2b-capex-stat">
+                <div>
+                  <small>2. Economia Pontual na Aquisição (Capex)</small>
+                  <span>Desconto estimado de frotista (~15%)</span>
+                </div>
+                <strong id="res-capex-econ">R$ 0,00</strong>
+              </div>
+
+              <ul class="b2b-breakdown">
+                <li>
+                  <span>Corte de IPVA em MG (4%/3% → 1%)</span>
+                  <strong id="brk-ipva">R$ 0,00 / ano</strong>
+                </li>
+                <li>
+                  <span>Arbitragem Locação de Frota (líq.)</span>
+                  <strong id="brk-frota">R$ 0,00 / ano</strong>
+                </li>
+                <li>
+                  <span>Arbitragem Locação de Imóvel / Galpão</span>
+                  <strong id="brk-galpao">R$ 0,00 / ano</strong>
+                </li>
+                <li>
+                  <span>Economia sobre Dividendos (Lei 15.270/25)</span>
+                  <strong id="brk-dividendos">R$ 0,00 / ano</strong>
+                </li>
+              </ul>
+
+              <h3 style="font-size: .92rem; color: var(--verde-900); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em;">
+                3. Quadro Comparativo de Carga Tributária (Anual)
+              </h3>
+              <div class="b2b-table-wrap">
+                <table class="b2b-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Frente Analisada</th>
+                      <th class="num">Cenário Atual</th>
+                      <th class="num">Otimizada</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>IPVA da Frota (MG)</td>
+                      <td class="num" id="cmp-ipva-atual">R$ 0,00</td>
+                      <td class="num" id="cmp-ipva-otim">R$ 0,00</td>
+                    </tr>
+                    <tr>
+                      <td>Locação de Frota (líq. fiscal)</td>
+                      <td class="num" id="cmp-frota-atual">R$ 0,00</td>
+                      <td class="num" id="cmp-frota-otim">R$ 0,00</td>
+                    </tr>
+                    <tr>
+                      <td>Locação de Galpão (líq. fiscal)</td>
+                      <td class="num" id="cmp-galpao-atual">R$ 0,00</td>
+                      <td class="num" id="cmp-galpao-otim">R$ 0,00</td>
+                    </tr>
+                    <tr>
+                      <td>IRRF Dividendos (10% exc.)</td>
+                      <td class="num" id="cmp-div-atual">R$ 0,00</td>
+                      <td class="num" id="cmp-div-otim">R$ 0,00</td>
+                    </tr>
+                    <tr class="total-row">
+                      <td>Carga / Impacto Total Anual</td>
+                      <td class="num" id="cmp-total-atual">R$ 0,00</td>
+                      <td class="num" id="cmp-total-otim">R$ 0,00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <button type="button" class="btn btn-terra btn-lg no-print" id="btn-export-pdf" style="width: 100%; justify-content: center;">
+                Exportar Relatório Executivo (PDF)
+              </button>
+              <p class="no-print" style="font-size: .78rem; color: var(--tinta-3); text-align: center; margin-top: 8px;">
+                Gera layout A4 limpo pronto para entrega ou envio aos sócios.
+              </p>
+            </div>
+          </aside>
+
+        </div>
+
+        <!-- RESUMO EXECUTIVO PARA IMPRESSÃO A4 (somente visível no @media print) -->
+        <div class="b2b-print-only" id="b2b-print-summary">
+          <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== RODAPÉ INSTITUCIONAL ==================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <div class="brand">
+            <picture>
+              <source srcset="assets/simbolo-real-sm.webp" type="image/webp">
+              <img src="assets/simbolo-real-sm.png" alt="Símbolo Raízes" width="103" height="120" style="height: 38px; width: auto;">
+            </picture>
+            <span>RAÍZES<small style="color: var(--terra-200);">PROTEÇÃO PATRIMONIAL RURAL</small></span>
+          </div>
+          <p class="tagline">Quem planta hoje, protege o amanhã.</p>
+          <p style="margin-top: 14px; font-size: .84rem; line-height: 1.5; color: #8E9E7F;">
+            Assessoria de governança, proteção patrimonial e planejamento tributário em Minas Gerais e no Brasil.
+          </p>
+        </div>
+
+        <div>
+          <h3>Soluções</h3>
+          <a href="index.html">Portal Institucional</a>
+          <a href="holding-rural.html">Holding Rural &amp; Familiar</a>
+          <a href="avaliacao-fazendas/">Avaliação Pericial PTAM</a>
+          <a href="simulador.html">Simuladores Estratégicos</a>
+          <a href="diagnostico.html">Diagnóstico Patrimonial Rural</a>
+          <a href="diagnostico-b2b.html">Diagnóstico Tributário B2B</a>
+        </div>
+
+        <div>
+          <h3>Institucional</h3>
+          <a href="index.html#metodologia">Como Funciona</a>
+          <a href="index.html#autoridade">Corpo de Especialistas</a>
+          <a href="privacidade.html">Política de Privacidade (LGPD)</a>
+        </div>
+
+        <div>
+          <h3>Contato Direto</h3>
+          <a href="https://wa.me/5532920004387" target="_blank" rel="noopener">WhatsApp: (32) 92000-4387</a>
+          <a href="mailto:contato@raizes.agr.br">contato@raizes.agr.br</a>
+          <span style="display: block; margin-top: 12px; font-size: .82rem; color: #7F8E71;">Atendimento sob estrita confidencialidade.</span>
+        </div>
+      </div>
+
+      <div class="legal">
+        <span>© <span id="ano">2026</span> Raízes Proteção Patrimonial Rural. Marca Registrada no INPI.</span>
+        <span>Simulação consultiva preliminar sujeita a validação contábil e jurídica.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/diagnostico-b2b.js"></script>
+</body>
+</html>
