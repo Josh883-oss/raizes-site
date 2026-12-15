@@ -273,6 +273,7 @@
   function tplVeiculo(data, idx) {
     var d = data || {};
     var cat = (d.categoria === 'utilitario' || d.categoria === 'caminhao') ? d.categoria : 'leve';
+    var quitadoVal = (d.quitado === false || d.quitado === 'nao') ? 'nao' : 'sim';
     var fipeTxt = d.codigoFipe ? ('FIPE ' + d.codigoFipe + (d.mesFipe ? ' • ' + d.mesFipe : '')) : '';
     return (
       '<div class="repeater-item b2b-veiculo-item">' +
@@ -313,6 +314,13 @@
           '<div class="b2b-field">' +
             '<label>Valor (R$)</label>' +
             '<input type="text" data-vf="valor" data-money inputmode="decimal" value="' + esc(d.valorRaw || (d.valor ? Number(d.valor).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Ex.: 180.000">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Veículo quitado?</label>' +
+            '<select data-vf="quitado">' +
+              '<option value="sim"' + (quitadoVal === 'sim' ? ' selected' : '') + '>Sim</option>' +
+              '<option value="nao"' + (quitadoVal === 'nao' ? ' selected' : '') + '>Não (alienado)</option>' +
+            '</select>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -357,6 +365,7 @@
       var modEl = item.querySelector('[data-vf="modelo"]');
       var anoEl = item.querySelector('[data-vf="ano"]');
       var valEl = item.querySelector('[data-vf="valor"]');
+      var quitEl = item.querySelector('[data-vf="quitado"]');
       var codEl = item.querySelector('[data-vf="codigoFipe"]');
       var mesEl = item.querySelector('[data-vf="mesFipe"]');
       var categoria = catEl ? catEl.value : 'leve';
@@ -365,12 +374,14 @@
       var ano = anoStr ? parseInt(anoStr, 10) : null;
       var valorRaw = valEl ? valEl.value.trim() : '';
       var valor = parseBRL(valorRaw);
+      var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
       out.push({
         categoria: categoria,
         modelo: modelo,
         ano: (ano && !isNaN(ano)) ? ano : null,
         valorRaw: valorRaw,
         valor: valor,
+        quitado: quitado,
         codigoFipe: codEl ? codEl.value.trim() : '',
         mesFipe: mesEl ? mesEl.value.trim() : ''
       });
@@ -659,8 +670,9 @@
           ? 'Picape/Van (3%)'
           : (v.categoria === 'caminhao' ? 'Caminhão (1%)' : 'Leve (4%)');
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
+        var quitLbl = (v.quitado === false || v.quitado === 'nao') ? 'Não quitado/alienado' : 'Quitado';
         linhasP1.push(
-          '<div><strong>' + esc(desc) + ' [' + catLbl + ']:</strong> ' + formatBRL(v.valor) + '</div>'
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + quitLbl + ']:</strong> ' + formatBRL(v.valor) + '</div>'
         );
       });
     }
@@ -963,7 +975,8 @@
         var catLbl = v.categoria === 'utilitario'
           ? 'Picape/Van 3%'
           : (v.categoria === 'caminhao' ? 'Caminhão 1%' : 'Leve 4%');
-        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + formatBRL(v.valor);
+        var quitLbl = (v.quitado === false || v.quitado === 'nao') ? 'Não quitado (alienado)' : 'Quitado';
+        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + quitLbl + ' | ' + formatBRL(v.valor);
       })
     ).concat([
       '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
