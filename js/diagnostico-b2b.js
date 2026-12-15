@@ -323,6 +323,13 @@
             '</select>' +
           '</div>' +
         '</div>' +
+        '<div class="b2b-quitacao-wrap" style="display:' + (quitadoVal === 'nao' ? 'grid' : 'none') + ';">' +
+          '<div class="b2b-field">' +
+            '<label>Previsão de quitação (mês/ano)</label>' +
+            '<input type="month" data-vf="dataQuitacao" value="' + esc(d.dataQuitacao || '') + '">' +
+          '</div>' +
+          '<small class="hint">Define o cronograma para baixa da alienação fiduciária e transferência para a SPE.</small>' +
+        '</div>' +
       '</div>'
     );
   }
@@ -366,6 +373,7 @@
       var anoEl = item.querySelector('[data-vf="ano"]');
       var valEl = item.querySelector('[data-vf="valor"]');
       var quitEl = item.querySelector('[data-vf="quitado"]');
+      var dqEl = item.querySelector('[data-vf="dataQuitacao"]');
       var codEl = item.querySelector('[data-vf="codigoFipe"]');
       var mesEl = item.querySelector('[data-vf="mesFipe"]');
       var categoria = catEl ? catEl.value : 'leve';
@@ -375,6 +383,7 @@
       var valorRaw = valEl ? valEl.value.trim() : '';
       var valor = parseBRL(valorRaw);
       var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
+      var dataQuitacao = (quitado === 'nao' && dqEl) ? dqEl.value.trim() : '';
       out.push({
         categoria: categoria,
         modelo: modelo,
@@ -382,6 +391,7 @@
         valorRaw: valorRaw,
         valor: valor,
         quitado: quitado,
+        dataQuitacao: dataQuitacao,
         codigoFipe: codEl ? codEl.value.trim() : '',
         mesFipe: mesEl ? mesEl.value.trim() : ''
       });
@@ -656,6 +666,15 @@
       terceiros: 'Alugado de terceiros'
     }[d.situacaoGalpao] || '—';
 
+    function formatQuitacaoLabel(v) {
+      if (v.quitado === false || v.quitado === 'nao') {
+        var dq = (v.dataQuitacao || '').match(/^(\d{4})-(\d{2})$/);
+        var dqTxt = dq ? (dq[2] + '/' + dq[1]) : (v.dataQuitacao || '');
+        return 'Não quitado/alienado' + (dqTxt ? ' • prev. ' + dqTxt : '');
+      }
+      return 'Quitado';
+    }
+
     var linhasP1 = [];
     if (d.veiculos && d.veiculos.length > 0) {
       d.veiculos.forEach(function (v, idx) {
@@ -663,9 +682,9 @@
           ? 'Picape/Van (3%)'
           : (v.categoria === 'caminhao' ? 'Caminhão (1%)' : 'Leve (4%)');
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
-        var quitLbl = (v.quitado === false || v.quitado === 'nao') ? 'Não quitado/alienado' : 'Quitado';
+        var quitLbl = formatQuitacaoLabel(v);
         linhasP1.push(
-          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + quitLbl + ']:</strong> ' + formatBRL(v.valor) + '</div>'
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + '</div>'
         );
       });
     }
@@ -968,7 +987,12 @@
         var catLbl = v.categoria === 'utilitario'
           ? 'Picape/Van 3%'
           : (v.categoria === 'caminhao' ? 'Caminhão 1%' : 'Leve 4%');
-        var quitLbl = (v.quitado === false || v.quitado === 'nao') ? 'Não quitado (alienado)' : 'Quitado';
+        var quitLbl = 'Quitado';
+        if (v.quitado === false || v.quitado === 'nao') {
+          var dq = (v.dataQuitacao || '').match(/^(\d{4})-(\d{2})$/);
+          var dqTxt = dq ? (dq[2] + '/' + dq[1]) : (v.dataQuitacao || '');
+          quitLbl = 'Não quitado (alienado' + (dqTxt ? ' — prev. quitação ' + dqTxt : '') + ')';
+        }
         return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + quitLbl + ' | ' + formatBRL(v.valor);
       })
     ).concat([
@@ -1152,7 +1176,14 @@
           updateAll();
         }
       });
-      listVeic.addEventListener('change', handleFipeEvent);
+      listVeic.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.matches('[data-vf="quitado"]')) {
+          var item = ev.target.closest('.b2b-veiculo-item');
+          var wrap = item ? item.querySelector('.b2b-quitacao-wrap') : null;
+          if (wrap) wrap.style.display = ev.target.value === 'nao' ? 'grid' : 'none';
+        }
+        handleFipeEvent(ev);
+      });
     }
 
     // Abas e botões de navegação entre as 3 etapas
