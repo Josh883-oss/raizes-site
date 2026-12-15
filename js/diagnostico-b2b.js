@@ -417,14 +417,7 @@
 
     var valorTotalFrota = valorFrotaLeves + valorFrotaUtil + valorFrotaCaminhoes;
 
-    var autoFrota = $('aluguel-frota-auto').checked;
-    if (autoFrota) {
-      var estFrota = Math.round(valorTotalFrota * 0.03);
-      $('aluguel-frota').value = estFrota > 0
-        ? estFrota.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
-        : '';
-    }
-    var aluguelFrotaMensal = parseBRL($('aluguel-frota').value);
+    var aluguelFrotaMensal = Math.round(valorTotalFrota * 0.03);
 
     var novasAquisicoes = parseBRL($('novas-aquisicoes').value);
     var pctOperacional = Math.min(100, Math.max(0, parseFloat($('pct-operacional').value) || 0));
@@ -839,14 +832,14 @@
 
   var FIELD_IDS = [
     'b2b-cliente-nome', 'b2b-cliente-contato', 'b2b-reuniao-data',
-    'novas-aquisicoes', 'aluguel-frota', 'pct-operacional',
+    'novas-aquisicoes', 'pct-operacional',
     'regime-spe', 'aliq-simples', 'situacao-frota',
     'situacao-galpao', 'val-galpao', 'aluguel-galpao', 'val-maquinas',
     'num-socios', 'faixa-dividendos', 'val-excedente-div',
     'qtd-imoveis-pf', 'renda-aluguel-pf', 'regime-bens', 'status-cadastral'
   ];
 
-  var CHECK_IDS = ['aluguel-frota-auto', 'aluguel-galpao-auto'];
+  var CHECK_IDS = ['aluguel-galpao-auto'];
 
   function collectB2BState(d, r) {
     var rawFields = {};
@@ -1098,7 +1091,6 @@
       { categoria: 'utilitario', modelo: 'Fiat Strada Freedom CD', ano: 2024, valor: 125000 }
     ]);
     $('novas-aquisicoes').value = '600.000';
-    $('aluguel-frota-auto').checked = true;
     $('pct-operacional').value = '100';
     $('regime-spe').value = 'presumido';
     $('situacao-frota').value = 'cnpj_principal';
@@ -1127,7 +1119,6 @@
     setVeiculos([{}]);
     $('pct-operacional').value = '100';
     $('num-socios').value = '2';
-    $('aluguel-frota-auto').checked = true;
     $('aluguel-galpao-auto').checked = true;
     updateAll();
   }
@@ -1186,10 +1177,7 @@
       });
     }
 
-    // Se usuário digitar manualmente no aluguel, desativa cálculo automático
-    $('aluguel-frota').addEventListener('input', function () {
-      $('aluguel-frota-auto').checked = false;
-    });
+    // Se usuário digitar manualmente no aluguel do galpão, desativa cálculo automático
     $('aluguel-galpao').addEventListener('input', function () {
       $('aluguel-galpao-auto').checked = false;
     });
