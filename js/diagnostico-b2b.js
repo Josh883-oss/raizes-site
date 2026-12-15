@@ -312,8 +312,12 @@
             '<input type="number" data-vf="ano" min="1980" max="2030" step="1" value="' + esc(d.ano || '') + '" placeholder="2024">' +
           '</div>' +
           '<div class="b2b-field">' +
-            '<label>Valor (R$)</label>' +
+            '<label>Valor de Mercado / FIPE (R$)</label>' +
             '<input type="text" data-vf="valor" data-money inputmode="decimal" value="' + esc(d.valorRaw || (d.valor ? Number(d.valor).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Ex.: 180.000">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Valor contábil (R$) <small style="font-weight:400;color:var(--tinta-3);">(opcional)</small></label>' +
+            '<input type="text" data-vf="valorContabil" data-money inputmode="decimal" value="' + esc(d.valorContabilRaw || (d.valorContabil ? Number(d.valorContabil).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Se houver balancete">' +
           '</div>' +
           '<div class="b2b-field">' +
             '<label>Veículo quitado?</label>' +
@@ -372,6 +376,7 @@
       var modEl = item.querySelector('[data-vf="modelo"]');
       var anoEl = item.querySelector('[data-vf="ano"]');
       var valEl = item.querySelector('[data-vf="valor"]');
+      var vcEl = item.querySelector('[data-vf="valorContabil"]');
       var quitEl = item.querySelector('[data-vf="quitado"]');
       var dqEl = item.querySelector('[data-vf="dataQuitacao"]');
       var codEl = item.querySelector('[data-vf="codigoFipe"]');
@@ -382,6 +387,8 @@
       var ano = anoStr ? parseInt(anoStr, 10) : null;
       var valorRaw = valEl ? valEl.value.trim() : '';
       var valor = parseBRL(valorRaw);
+      var valorContabilRaw = vcEl ? vcEl.value.trim() : '';
+      var valorContabil = parseBRL(valorContabilRaw);
       var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
       var dataQuitacao = (quitado === 'nao' && dqEl) ? dqEl.value.trim() : '';
       out.push({
@@ -390,6 +397,8 @@
         ano: (ano && !isNaN(ano)) ? ano : null,
         valorRaw: valorRaw,
         valor: valor,
+        valorContabilRaw: valorContabilRaw,
+        valorContabil: valorContabil,
         quitado: quitado,
         dataQuitacao: dataQuitacao,
         codigoFipe: codEl ? codEl.value.trim() : '',
@@ -683,8 +692,9 @@
           : (v.categoria === 'caminhao' ? 'Caminhão (1%)' : 'Leve (4%)');
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
         var quitLbl = formatQuitacaoLabel(v);
+        var vcTxt = v.valorContabil > 0 ? (' | Contábil: ' + formatBRL(v.valorContabil)) : '';
         linhasP1.push(
-          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + '</div>'
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + vcTxt + '</div>'
         );
       });
     }
@@ -993,7 +1003,12 @@
           var dqTxt = dq ? (dq[2] + '/' + dq[1]) : (v.dataQuitacao || '');
           quitLbl = 'Não quitado (alienado' + (dqTxt ? ' — prev. quitação ' + dqTxt : '') + ')';
         }
-        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + quitLbl + ' | ' + formatBRL(v.valor);
+        var vcTxt = '';
+        if (v.valorContabil > 0) {
+          var diffCap = v.valor - v.valorContabil;
+          vcTxt = ' | Contábil: ' + formatBRL(v.valorContabil) + ' (dif. FIPE-Contábil: ' + formatBRL(diffCap) + ')';
+        }
+        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + quitLbl + ' | Mercado/FIPE: ' + formatBRL(v.valor) + vcTxt;
       })
     ).concat([
       '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
