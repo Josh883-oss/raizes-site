@@ -194,7 +194,7 @@ section.no-bottom { padding-bottom: 0; }
   line-height: 1.05;
 }
 .brand img {
-  height: 42px;
+  height: 54px;
   width: auto;
   object-fit: contain;
   flex-shrink: 0;
