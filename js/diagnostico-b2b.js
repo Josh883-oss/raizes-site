@@ -365,13 +365,28 @@
     });
   }
 
+  var dynLabelSeq = 0;
+  function bindDynamicLabels(root) {
+    if (!root) return;
+    root.querySelectorAll('.b2b-field, .field').forEach(function (box) {
+      var lbl = box.querySelector('label');
+      var ctrl = box.querySelector('input, select, textarea');
+      if (lbl && ctrl && !lbl.getAttribute('for')) {
+        if (!ctrl.id) ctrl.id = 'b2b-dyn-' + (++dynLabelSeq);
+        lbl.setAttribute('for', ctrl.id);
+      }
+    });
+  }
+
   function addVeiculoRow(data) {
     var list = $('b2b-veiculos-list');
     if (!list) return;
     var idx = list.querySelectorAll('.b2b-veiculo-item').length + 1;
     list.insertAdjacentHTML('beforeend', tplVeiculo(data || {}, idx));
     var items = list.querySelectorAll('.b2b-veiculo-item');
-    loadFipeMarcas(items[items.length - 1]);
+    var last = items[items.length - 1];
+    bindDynamicLabels(last);
+    loadFipeMarcas(last);
   }
 
   function setVeiculos(arr) {

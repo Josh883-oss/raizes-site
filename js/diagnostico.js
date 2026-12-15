@@ -565,6 +565,19 @@
     processos: { containerId: 'lista-processos', tpl: tplProcesso }
   };
 
+  var dynLabelSeq = 0;
+  function bindDynamicLabels(root) {
+    if (!root) return;
+    root.querySelectorAll('.field').forEach(function (box) {
+      var lbl = box.querySelector('label');
+      var ctrl = box.querySelector('input, select, textarea');
+      if (lbl && ctrl && !lbl.getAttribute('for')) {
+        if (!ctrl.id) ctrl.id = 'diag-dyn-' + (++dynLabelSeq);
+        lbl.setAttribute('for', ctrl.id);
+      }
+    });
+  }
+
   function addRepeaterItem(type, data) {
     var cfg = repeaterConfigs[type];
     if (!cfg) return;
@@ -574,6 +587,7 @@
     var wrapper = document.createElement('div');
     wrapper.innerHTML = cfg.tpl(data || {}, idx);
     var el = wrapper.firstElementChild;
+    bindDynamicLabels(el);
     container.appendChild(el);
     renumberRepeater(type);
     onFormChanged();
@@ -1427,6 +1441,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initMobileMenu();
+    bindDynamicLabels(document);
 
     // Carregar estado salvo ou inicializar linhas vazias
     var loaded = false;
