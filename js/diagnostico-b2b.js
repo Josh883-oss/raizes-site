@@ -7,6 +7,8 @@
   'use strict';
 
   var STORAGE_KEY = 'raizes_diagnostico_b2b_v1';
+  var FIPE_API = 'https://parallelum.com.br/fipe/api/v1';
+  var fipeCache = { marcas: {}, modelos: {}, anos: {} };
   var SAAS_ENDPOINT = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://127.0.0.1:8000/diagnostico-completo'
     : 'https://app.raizes.agr.br/diagnostico-completo';
@@ -106,21 +108,197 @@
 
   // ==================== REPEATER INDIVIDUAL DE VEÍCULOS ====================
 
+  function fipeTipoPorCat(cat) {
+    return cat === 'caminhao' ? 'caminhoes' : 'carros';
+  }
+
+  function fetchFipeJson(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('FIPE HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function populateFipeSelect(sel, items, placeholder, selectedVal) {
+    if (!sel) return;
+    var html = '<option value="">' + esc(placeholder) + '</option>';
+    (items || []).forEach(function (it) {
+      var val = String(it.codigo);
+      var selected = (selectedVal && String(selectedVal) === val) ? ' selected' : '';
+      html += '<option value="' + esc(val) + '"' + selected + '>' + esc(it.nome) + '</option>';
+    });
+    sel.innerHTML = html;
+    sel.disabled = !(items && items.length > 0);
+  }
+
+  function loadFipeMarcas(item) {
+    if (!item) return;
+    var catEl = item.querySelector('[data-vf="categoria"]');
+    var marcaEl = item.querySelector('[data-fipe="marca"]');
+    if (!marcaEl) return;
+    var tipo = fipeTipoPorCat(catEl ? catEl.value : 'leve');
+    item.setAttribute('data-fipe-tipo', tipo);
+
+    if (fipeCache.marcas[tipo]) {
+      populateFipeSelect(marcaEl, fipeCache.marcas[tipo], '1. Selecione a Marca...');
+      return;
+    }
+    marcaEl.innerHTML = '<option value="">Carregando marcas FIPE...</option>';
+    marcaEl.disabled = true;
+    fetchFipeJson(FIPE_API + '/' + tipo + '/marcas')
+      .then(function (list) {
+        fipeCache.marcas[tipo] = list;
+        populateFipeSelect(marcaEl, list, '1. Selecione a Marca...');
+      })
+      .catch(function () {
+        marcaEl.innerHTML = '<option value="">FIPE indisponível (digite manual)</option>';
+        marcaEl.disabled = true;
+      });
+  }
+
+  function handleFipeEvent(ev) {
+    var target = ev.target;
+    if (!target) return;
+    var item = target.closest('.b2b-veiculo-item');
+    if (!item) return;
+
+    var catEl = item.querySelector('[data-vf="categoria"]');
+    var tipo = fipeTipoPorCat(catEl ? catEl.value : 'leve');
+    var marcaEl = item.querySelector('[data-fipe="marca"]');
+    var modeloEl = item.querySelector('[data-fipe="modelo"]');
+    var anoEl = item.querySelector('[data-fipe="ano"]');
+    var tagEl = item.querySelector('.b2b-fipe-tag');
+
+    // Se mudou categoria e mudou tipo FIPE (carros <-> caminhoes), recarrega marcas
+    if (target.getAttribute('data-vf') === 'categoria') {
+      if (item.getAttribute('data-fipe-tipo') !== tipo) {
+        populateFipeSelect(modeloEl, [], '2. Selecione o Modelo...');
+        populateFipeSelect(anoEl, [], '3. Selecione o Ano...');
+        loadFipeMarcas(item);
+      }
+      return;
+    }
+
+    var role = target.getAttribute('data-fipe');
+    if (!role) return;
+
+    if (role === 'marca') {
+      var marcaId = marcaEl.value;
+      populateFipeSelect(modeloEl, [], '2. Selecione o Modelo...');
+      populateFipeSelect(anoEl, [], '3. Selecione o Ano...');
+      if (!marcaId) return;
+
+      var keyM = tipo + ':' + marcaId;
+      if (fipeCache.modelos[keyM]) {
+        populateFipeSelect(modeloEl, fipeCache.modelos[keyM], '2. Selecione o Modelo...');
+        return;
+      }
+      modeloEl.innerHTML = '<option value="">Carregando modelos...</option>';
+      modeloEl.disabled = true;
+      fetchFipeJson(FIPE_API + '/' + tipo + '/marcas/' + encodeURIComponent(marcaId) + '/modelos')
+        .then(function (data) {
+          var mods = (data && data.modelos) ? data.modelos : [];
+          fipeCache.modelos[keyM] = mods;
+          populateFipeSelect(modeloEl, mods, '2. Selecione o Modelo...');
+        })
+        .catch(function () {
+          populateFipeSelect(modeloEl, [], 'Erro ao carregar modelos');
+        });
+    } else if (role === 'modelo') {
+      var mId = marcaEl.value;
+      var modId = modeloEl.value;
+      populateFipeSelect(anoEl, [], '3. Selecione o Ano...');
+      if (!mId || !modId) return;
+
+      var keyA = tipo + ':' + mId + ':' + modId;
+      if (fipeCache.anos[keyA]) {
+        populateFipeSelect(anoEl, fipeCache.anos[keyA], '3. Selecione o Ano...');
+        return;
+      }
+      anoEl.innerHTML = '<option value="">Carregando anos...</option>';
+      anoEl.disabled = true;
+      fetchFipeJson(FIPE_API + '/' + tipo + '/marcas/' + encodeURIComponent(mId) + '/modelos/' + encodeURIComponent(modId) + '/anos')
+        .then(function (anos) {
+          fipeCache.anos[keyA] = anos;
+          populateFipeSelect(anoEl, anos, '3. Selecione o Ano...');
+        })
+        .catch(function () {
+          populateFipeSelect(anoEl, [], 'Erro ao carregar anos');
+        });
+    } else if (role === 'ano') {
+      var maId = marcaEl.value;
+      var moId = modeloEl.value;
+      var anId = anoEl.value;
+      if (!maId || !moId || !anId) return;
+
+      if (tagEl) {
+        tagEl.textContent = 'Buscando preço FIPE...';
+        tagEl.style.display = 'inline-block';
+      }
+      fetchFipeJson(FIPE_API + '/' + tipo + '/marcas/' + encodeURIComponent(maId) + '/modelos/' + encodeURIComponent(moId) + '/anos/' + encodeURIComponent(anId))
+        .then(function (det) {
+          if (!det) return;
+          var modInput = item.querySelector('[data-vf="modelo"]');
+          var anoInput = item.querySelector('[data-vf="ano"]');
+          var valInput = item.querySelector('[data-vf="valor"]');
+          var codInput = item.querySelector('[data-vf="codigoFipe"]');
+          var mesInput = item.querySelector('[data-vf="mesFipe"]');
+
+          if (modInput) modInput.value = ((det.Marca || '') + ' ' + (det.Modelo || '')).trim();
+          var anoNum = Number(det.AnoModelo);
+          if (anoInput && anoNum) {
+            anoInput.value = anoNum >= 32000 ? new Date().getFullYear() : anoNum;
+          }
+          var preco = parseBRL(det.Valor || '');
+          if (valInput && preco > 0) {
+            valInput.value = preco.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+          }
+          if (codInput) codInput.value = det.CodigoFipe || '';
+          if (mesInput) mesInput.value = det.MesReferencia || '';
+          if (tagEl && det.CodigoFipe) {
+            tagEl.textContent = 'FIPE ' + det.CodigoFipe + (det.MesReferencia ? ' • ' + det.MesReferencia : '');
+            tagEl.style.display = 'inline-block';
+          }
+          updateAll();
+        })
+        .catch(function () {
+          if (tagEl) {
+            tagEl.textContent = 'Falha ao consultar FIPE (preencha manual)';
+            tagEl.style.display = 'inline-block';
+          }
+        });
+    }
+  }
+
   function tplVeiculo(data, idx) {
     var d = data || {};
     var cat = (d.categoria === 'utilitario' || d.categoria === 'caminhao') ? d.categoria : 'leve';
+    var fipeTxt = d.codigoFipe ? ('FIPE ' + d.codigoFipe + (d.mesFipe ? ' • ' + d.mesFipe : '')) : '';
     return (
       '<div class="repeater-item b2b-veiculo-item">' +
         '<div class="repeater-item-top">' +
           '<strong>Veículo #' + idx + '</strong>' +
           '<button type="button" class="btn-remove-item" data-remove-veiculo>Remover</button>' +
         '</div>' +
+        '<div class="b2b-fipe-bar">' +
+          '<div class="b2b-fipe-head">' +
+            '<span>Consulta Tabela FIPE (automática)</span>' +
+            '<span class="b2b-fipe-tag" style="display:' + (fipeTxt ? 'inline-block' : 'none') + ';">' + esc(fipeTxt) + '</span>' +
+          '</div>' +
+          '<div class="b2b-fipe-grid">' +
+            '<select data-fipe="marca" aria-label="Marca na Tabela FIPE"><option value="">Carregando marcas...</option></select>' +
+            '<select data-fipe="modelo" aria-label="Modelo na Tabela FIPE" disabled><option value="">2. Selecione o Modelo...</option></select>' +
+            '<select data-fipe="ano" aria-label="Ano na Tabela FIPE" disabled><option value="">3. Selecione o Ano...</option></select>' +
+          '</div>' +
+        '</div>' +
+        '<input type="hidden" data-vf="codigoFipe" value="' + esc(d.codigoFipe || '') + '">' +
+        '<input type="hidden" data-vf="mesFipe" value="' + esc(d.mesFipe || '') + '">' +
         '<div class="b2b-veiculo-grid">' +
           '<div class="b2b-field">' +
             '<label>Categoria / IPVA MG</label>' +
             '<select data-vf="categoria">' +
-              '<option value="leve"' + (cat === 'leve' ? ' selected' : '') + '>Automóvel / Utilitário Leve (4%)</option>' +
-              '<option value="utilitario"' + (cat === 'utilitario' ? ' selected' : '') + '>Picape / Caminhonete / Van / Furgão (3%)</option>' +
+              '<option value="leve"' + (cat === 'leve' ? ' selected' : '') + '>Automóvel / Picape Cabine Dupla / Van (4%)</option>' +
+              '<option value="utilitario"' + (cat === 'utilitario' ? ' selected' : '') + '>Furgão / Picape Cabine Simples (3%)</option>' +
               '<option value="caminhao"' + (cat === 'caminhao' ? ' selected' : '') + '>Caminhão / Cavalo Mecânico (1%)</option>' +
             '</select>' +
           '</div>' +
@@ -155,6 +333,8 @@
     if (!list) return;
     var idx = list.querySelectorAll('.b2b-veiculo-item').length + 1;
     list.insertAdjacentHTML('beforeend', tplVeiculo(data || {}, idx));
+    var items = list.querySelectorAll('.b2b-veiculo-item');
+    loadFipeMarcas(items[items.length - 1]);
   }
 
   function setVeiculos(arr) {
@@ -177,6 +357,8 @@
       var modEl = item.querySelector('[data-vf="modelo"]');
       var anoEl = item.querySelector('[data-vf="ano"]');
       var valEl = item.querySelector('[data-vf="valor"]');
+      var codEl = item.querySelector('[data-vf="codigoFipe"]');
+      var mesEl = item.querySelector('[data-vf="mesFipe"]');
       var categoria = catEl ? catEl.value : 'leve';
       var modelo = modEl ? modEl.value.trim() : '';
       var anoStr = anoEl ? anoEl.value.trim() : '';
@@ -188,7 +370,9 @@
         modelo: modelo,
         ano: (ano && !isNaN(ano)) ? ano : null,
         valorRaw: valorRaw,
-        valor: valor
+        valor: valor,
+        codigoFipe: codEl ? codEl.value.trim() : '',
+        mesFipe: mesEl ? mesEl.value.trim() : ''
       });
     });
     return out;
@@ -964,6 +1148,7 @@
           updateAll();
         }
       });
+      listVeic.addEventListener('change', handleFipeEvent);
     }
 
     // Abas e botões de navegação entre as 3 etapas

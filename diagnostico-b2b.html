@@ -447,6 +447,57 @@
     .b2b-veiculo-grid .b2b-field {
       margin-bottom: 0;
     }
+    .b2b-fipe-bar {
+      background: var(--verde-50);
+      border: 1px dashed var(--verde-200);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .b2b-fipe-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--verde-800);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .b2b-fipe-tag {
+      font-size: .74rem;
+      font-weight: 600;
+      color: var(--terra-800);
+      background: #FFF9EE;
+      border: 1px solid var(--terra-200);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .b2b-fipe-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr 1fr;
+      gap: 10px;
+    }
+    .b2b-fipe-grid select {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--borda-forte);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: .86rem;
+      color: var(--tinta);
+    }
+    .b2b-fipe-grid select:disabled {
+      background: #EFECE5;
+      color: var(--tinta-3);
+      cursor: not-allowed;
+    }
 
     @media (max-width: 980px) {
       .b2b-workspace {
@@ -461,12 +512,16 @@
       .b2b-veiculo-grid {
         grid-template-columns: repeat(2, 1fr);
       }
+      .b2b-fipe-grid {
+        grid-template-columns: 1fr;
+      }
     }
     @media (max-width: 680px) {
       .b2b-steps-tabs,
       .field-grid-2,
       .b2b-inline-kpis,
-      .b2b-veiculo-grid {
+      .b2b-veiculo-grid,
+      .b2b-fipe-grid {
         grid-template-columns: 1fr;
       }
       .b2b-results-body {
@@ -728,7 +783,7 @@
                     <span id="p1-resumo-qtd" style="font-size:.82rem; font-weight:700; color:var(--verde-800); background:var(--verde-50); border:1px solid var(--verde-200); padding:4px 10px; border-radius:999px;">0 veículos cadastrados</span>
                   </div>
                   <p style="font-size:.84rem; color:var(--tinta-3); margin:-6px 0 14px;">
-                    Cadastre cada veículo informando categoria (IPVA MG: <strong>4%</strong> leves, <strong>3%</strong> picapes/vans/furgões ou <strong>1%</strong> caminhões), modelo, ano e valor estimado.
+                    Selecione pela <strong>Tabela FIPE</strong> (ou digite manualmente) e informe a categoria IPVA MG (Lei 14.937/2003, art. 10: <strong>4%</strong> automóveis/picape cabine dupla/van, <strong>3%</strong> furgão/picape cabine simples ou <strong>1%</strong> caminhão).
                   </p>
 
                   <div class="repeater-list" id="b2b-veiculos-list">
