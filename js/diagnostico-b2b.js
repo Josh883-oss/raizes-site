@@ -334,6 +334,10 @@
         '</div>' +
         '<div class="b2b-quitacao-row">' +
           '<div class="b2b-field">' +
+            '<label>Compra (mês/ano) <small style="font-weight:400;color:var(--tinta-3);">(opc.)</small></label>' +
+            '<input type="month" data-vf="dataCompra" value="' + esc(d.dataCompra || '') + '">' +
+          '</div>' +
+          '<div class="b2b-field">' +
             '<label>Veículo quitado?</label>' +
             '<select data-vf="quitado">' +
               '<option value="sim"' + (quitadoVal === 'sim' ? ' selected' : '') + '>Sim</option>' +
@@ -392,6 +396,7 @@
       var valEl = item.querySelector('[data-vf="valor"]');
       var vcEl = item.querySelector('[data-vf="valorContabil"]');
       var propEl = item.querySelector('[data-vf="proprietario"]');
+      var dcEl = item.querySelector('[data-vf="dataCompra"]');
       var quitEl = item.querySelector('[data-vf="quitado"]');
       var dqEl = item.querySelector('[data-vf="dataQuitacao"]');
       var codEl = item.querySelector('[data-vf="codigoFipe"]');
@@ -405,6 +410,7 @@
       var valorContabilRaw = vcEl ? vcEl.value.trim() : '';
       var valorContabil = parseBRL(valorContabilRaw);
       var proprietario = propEl ? propEl.value : 'cnpj_principal';
+      var dataCompra = dcEl ? dcEl.value.trim() : '';
       var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
       var dataQuitacao = (quitado === 'nao' && dqEl) ? dqEl.value.trim() : '';
       out.push({
@@ -416,6 +422,7 @@
         valorContabilRaw: valorContabilRaw,
         valorContabil: valorContabil,
         proprietario: proprietario,
+        dataCompra: dataCompra,
         quitado: quitado,
         dataQuitacao: dataQuitacao,
         codigoFipe: codEl ? codEl.value.trim() : '',
@@ -690,6 +697,19 @@
     nova_spe: 'Aquisição direta (nova SPE)'
   };
 
+  function formatCompraLabel(v) {
+    var m = (v.dataCompra || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    var ano = parseInt(m[1], 10);
+    var mes = parseInt(m[2], 10);
+    var hoje = new Date();
+    var meses = (hoje.getFullYear() - ano) * 12 + ((hoje.getMonth() + 1) - mes);
+    var alerta = (v.proprietario === 'cnpj_simples' && meses >= 0 && meses < 12)
+      ? ' — ATENÇÃO: <12m no imobilizado'
+      : '';
+    return 'Compra: ' + m[2] + '/' + m[1] + (meses >= 0 ? ' (' + meses + 'm' + alerta + ')' : '');
+  }
+
   function renderPrintSummary(d, r, govItems) {
     var el = $('b2b-print-summary');
     if (!el) return;
@@ -726,9 +746,11 @@
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
         var propLbl = PROPRIETARIO_LABELS[v.proprietario] || PROPRIETARIO_LABELS.cnpj_principal;
         var quitLbl = formatQuitacaoLabel(v);
+        var dcLbl = formatCompraLabel(v);
         var vcTxt = v.valorContabil > 0 ? (' | Contábil: ' + formatBRL(v.valorContabil)) : '';
+        var dcTxt = dcLbl ? (' | ' + dcLbl) : '';
         linhasP1.push(
-          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(propLbl) + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + vcTxt + '</div>'
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(propLbl) + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + esc(dcTxt) + vcTxt + '</div>'
         );
       });
     }
@@ -1057,12 +1079,14 @@
           var dqTxt = dq ? (dq[2] + '/' + dq[1]) : (v.dataQuitacao || '');
           quitLbl = 'Não quitado (alienado' + (dqTxt ? ' — prev. quitação ' + dqTxt : '') + ')';
         }
+        var dcLbl = formatCompraLabel(v);
+        var dcTxt = dcLbl ? (' | ' + dcLbl) : '';
         var vcTxt = '';
         if (v.valorContabil > 0) {
           var diffCap = v.valor - v.valorContabil;
           vcTxt = ' | Contábil: ' + formatBRL(v.valorContabil) + ' (dif. FIPE-Contábil: ' + formatBRL(diffCap) + ')';
         }
-        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + propLbl + ' | ' + quitLbl + ' | Mercado/FIPE: ' + formatBRL(v.valor) + vcTxt;
+        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + propLbl + ' | ' + quitLbl + dcTxt + ' | Mercado/FIPE: ' + formatBRL(v.valor) + vcTxt;
       })
     ).concat([
       '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
