@@ -924,32 +924,16 @@
                     </div>
                   </div>
 
-                  <div class="b2b-field">
-                    <label for="situacao-galpao">Situação do Galpão / Sede Operacional</label>
-                    <select id="situacao-galpao">
-                      <option value="cpf_socios">Próprio no CPF dos sócios</option>
-                      <option value="cnpj_principal">Próprio no CNPJ da empresa principal</option>
-                      <option value="terceiros">Alugado de terceiros</option>
-                    </select>
+                  <div class="b2b-subhead-row">
+                    <h3 class="diag-subhead" style="margin:0;">Cadastro Individual de Imóveis</h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-add-imovel-b2b" style="padding:7px 14px; font-size:.82rem;">+ Adicionar imóvel</button>
+                  </div>
+                  <p class="hint" style="margin-bottom:12px;">Cadastre o galpão/sede operacional e outros imóveis do grupo ou dos sócios. Se a locação mensal ficar em branco, estimamos ~0,7% a.m. do valor de mercado.</p>
+                  <div class="repeater-list" id="b2b-imoveis-list">
+                    <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
                   </div>
 
-                  <div class="field-grid-2">
-                    <div class="b2b-field">
-                      <label for="val-galpao">Valor de Mercado Estimado do Galpão (R$)</label>
-                      <input type="text" id="val-galpao" data-money inputmode="decimal" placeholder="Ex.: 3.500.000">
-                    </div>
-
-                    <div class="b2b-field">
-                      <label for="aluguel-galpao">Valor de Locação Mensal Equivalente (R$)</label>
-                      <input type="text" id="aluguel-galpao" data-money inputmode="decimal" placeholder="Ex.: 24.500">
-                      <label class="b2b-inline-check">
-                        <input type="checkbox" id="aluguel-galpao-auto" checked>
-                        <span>Estimar automático (~0,7% a.m. do valor de mercado)</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div class="b2b-field">
+                  <div class="b2b-field" style="margin-top:16px;">
                     <label for="val-maquinas">Valor Estimado de Máquinas e Equipamentos Industriais (R$)</label>
                     <input type="text" id="val-maquinas" data-money inputmode="decimal" placeholder="Ex.: 1.200.000">
                     <small class="hint">Equipamentos usados na operação ou locados entre empresas do grupo.</small>

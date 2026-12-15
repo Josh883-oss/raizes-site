@@ -447,6 +447,174 @@
     return out;
   }
 
+  // ==================== REPETIDOR INDIVIDUAL DE IMÓVEIS ====================
+
+  var IMOVEL_TIPO_LABELS = {
+    galpao_operacional: 'Galpão / Sede Operacional',
+    imovel_comercial: 'Imóvel Comercial / Sala',
+    imovel_residencial: 'Imóvel Residencial / Particular',
+    terreno_lote: 'Terreno / Lote',
+    imovel_rural: 'Imóvel Rural / Fazenda'
+  };
+
+  var IMOVEL_PROP_LABELS = {
+    cpf_socios: 'CPF dos sócios',
+    cnpj_principal: 'CNPJ principal (Lucro Real)',
+    cnpj_simples: 'Empresa vinculada (Simples)',
+    holding: 'Holding Imobiliária',
+    terceiros: 'Alugado de terceiros'
+  };
+
+  function tplImovel(data, idx) {
+    var d = data || {};
+    var tipoVal = IMOVEL_TIPO_LABELS[d.tipo] ? d.tipo : 'galpao_operacional';
+    var propVal = IMOVEL_PROP_LABELS[d.proprietario] ? d.proprietario : 'cpf_socios';
+    var locOpVal = d.locadoOperacional === 'nao' ? 'nao' : 'sim';
+    var quitadoVal = (d.quitado === false || d.quitado === 'nao') ? 'nao' : 'sim';
+    var valMercFmt = d.valorMercadoRaw || (d.valorMercado ? Number(d.valorMercado).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '');
+    var valContFmt = d.valorContabilRaw || (d.valorContabil ? Number(d.valorContabil).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '');
+    var alugFmt = d.aluguelMensalRaw || (d.aluguelMensal ? Number(d.aluguelMensal).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '');
+    return (
+      '<div class="repeater-item b2b-imovel-item">' +
+        '<div class="repeater-item-top">' +
+          '<strong>Imóvel #' + idx + '</strong>' +
+          '<button type="button" class="btn-remove-item" data-remove-imovel>Remover</button>' +
+        '</div>' +
+        '<div class="b2b-veiculo-grid">' +
+          '<div class="b2b-field">' +
+            '<label>Tipo / Finalidade</label>' +
+            '<select data-if="tipo">' +
+              '<option value="galpao_operacional"' + (tipoVal === 'galpao_operacional' ? ' selected' : '') + '>Galpão / Sede Operacional</option>' +
+              '<option value="imovel_comercial"' + (tipoVal === 'imovel_comercial' ? ' selected' : '') + '>Imóvel Comercial / Sala / Loja</option>' +
+              '<option value="imovel_residencial"' + (tipoVal === 'imovel_residencial' ? ' selected' : '') + '>Imóvel Residencial / Particular</option>' +
+              '<option value="terreno_lote"' + (tipoVal === 'terreno_lote' ? ' selected' : '') + '>Terreno / Lote</option>' +
+              '<option value="imovel_rural"' + (tipoVal === 'imovel_rural' ? ' selected' : '') + '>Imóvel Rural / Fazenda</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Descrição / Cidade</label>' +
+            '<input type="text" data-if="descricao" value="' + esc(d.descricao || '') + '" placeholder="Ex.: Galpão Sede Contagem">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Proprietário atual</label>' +
+            '<select data-if="proprietario">' +
+              '<option value="cpf_socios"' + (propVal === 'cpf_socios' ? ' selected' : '') + '>CPF dos sócios</option>' +
+              '<option value="cnpj_principal"' + (propVal === 'cnpj_principal' ? ' selected' : '') + '>CNPJ principal (Lucro Real)</option>' +
+              '<option value="cnpj_simples"' + (propVal === 'cnpj_simples' ? ' selected' : '') + '>Empresa vinculada (Simples)</option>' +
+              '<option value="holding"' + (propVal === 'holding' ? ' selected' : '') + '>Holding Imobiliária</option>' +
+              '<option value="terceiros"' + (propVal === 'terceiros' ? ' selected' : '') + '>Alugado de terceiros</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Valor de Mercado (R$)</label>' +
+            '<input type="text" data-if="valorMercado" data-money inputmode="decimal" value="' + esc(valMercFmt) + '" placeholder="Ex.: 3.500.000">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Valor contábil / IRPF (R$) <small style="font-weight:400;color:var(--tinta-3);">(opc.)</small></label>' +
+            '<input type="text" data-if="valorContabil" data-money inputmode="decimal" value="' + esc(valContFmt) + '" placeholder="Se houver">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Locação Mensal (R$) <small style="font-weight:400;color:var(--tinta-3);">(~0,7% se vazio)</small></label>' +
+            '<input type="text" data-if="aluguelMensal" data-money inputmode="decimal" value="' + esc(alugFmt) + '" placeholder="Automático ~0,7%">' +
+          '</div>' +
+        '</div>' +
+        '<div class="b2b-quitacao-row">' +
+          '<div class="b2b-field">' +
+            '<label>Locado p/ Lucro Real?</label>' +
+            '<select data-if="locadoOperacional">' +
+              '<option value="sim"' + (locOpVal === 'sim' ? ' selected' : '') + '>Sim (operação)</option>' +
+              '<option value="nao"' + (locOpVal === 'nao' ? ' selected' : '') + '>Não (uso próprio / 3ºs)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Imóvel quitado?</label>' +
+            '<select data-if="quitado">' +
+              '<option value="sim"' + (quitadoVal === 'sim' ? ' selected' : '') + '>Sim</option>' +
+              '<option value="nao"' + (quitadoVal === 'nao' ? ' selected' : '') + '>Não (financiado)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-quitacao-wrap" style="display:' + (quitadoVal === 'nao' ? 'grid' : 'none') + ';">' +
+            '<div class="b2b-field">' +
+              '<label>Previsão de quitação (mês/ano)</label>' +
+              '<input type="month" data-if="dataQuitacao" value="' + esc(d.dataQuitacao || '') + '">' +
+            '</div>' +
+            '<small class="hint">Sinaliza necessidade de anuência do credor para integralização.</small>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renumberImoveis() {
+    var list = $('b2b-imoveis-list');
+    if (!list) return;
+    list.querySelectorAll('.b2b-imovel-item').forEach(function (item, idx) {
+      var title = item.querySelector('.repeater-item-top strong');
+      if (title) title.textContent = 'Imóvel #' + (idx + 1);
+    });
+  }
+
+  function addImovelRow(data) {
+    var list = $('b2b-imoveis-list');
+    if (!list) return;
+    var idx = list.querySelectorAll('.b2b-imovel-item').length + 1;
+    list.insertAdjacentHTML('beforeend', tplImovel(data || {}, idx));
+    var items = list.querySelectorAll('.b2b-imovel-item');
+    bindDynamicLabels(items[items.length - 1]);
+  }
+
+  function setImoveis(arr) {
+    var list = $('b2b-imoveis-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (Array.isArray(arr) && arr.length > 0) {
+      arr.forEach(function (im) { addImovelRow(im); });
+    } else {
+      addImovelRow({});
+    }
+  }
+
+  function getImoveis() {
+    var list = $('b2b-imoveis-list');
+    if (!list) return [];
+    var out = [];
+    list.querySelectorAll('.b2b-imovel-item').forEach(function (item) {
+      var tipoEl = item.querySelector('[data-if="tipo"]');
+      var descEl = item.querySelector('[data-if="descricao"]');
+      var propEl = item.querySelector('[data-if="proprietario"]');
+      var vmEl = item.querySelector('[data-if="valorMercado"]');
+      var vcEl = item.querySelector('[data-if="valorContabil"]');
+      var alugEl = item.querySelector('[data-if="aluguelMensal"]');
+      var locOpEl = item.querySelector('[data-if="locadoOperacional"]');
+      var quitEl = item.querySelector('[data-if="quitado"]');
+      var dqEl = item.querySelector('[data-if="dataQuitacao"]');
+
+      var valorMercadoRaw = vmEl ? vmEl.value.trim() : '';
+      var valorMercado = parseBRL(valorMercadoRaw);
+      var aluguelMensalRaw = alugEl ? alugEl.value.trim() : '';
+      var aluguelMensal = parseBRL(aluguelMensalRaw);
+      var aluguelEfetivo = aluguelMensal > 0 ? aluguelMensal : Math.round(valorMercado * 0.007);
+      var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
+
+      out.push({
+        tipo: tipoEl ? tipoEl.value : 'galpao_operacional',
+        descricao: descEl ? descEl.value.trim() : '',
+        proprietario: propEl ? propEl.value : 'cpf_socios',
+        valorMercadoRaw: valorMercadoRaw,
+        valorMercado: valorMercado,
+        valorContabilRaw: vcEl ? vcEl.value.trim() : '',
+        valorContabil: parseBRL(vcEl ? vcEl.value.trim() : ''),
+        aluguelMensalRaw: aluguelMensalRaw,
+        aluguelMensal: aluguelMensal,
+        aluguelEfetivo: aluguelEfetivo,
+        locadoOperacional: locOpEl ? locOpEl.value : 'sim',
+        quitado: quitado,
+        dataQuitacao: (quitado === 'nao' && dqEl) ? dqEl.value.trim() : ''
+      });
+    });
+    return out;
+  }
+
   // ==================== CÁLCULO PRINCIPAL EM TEMPO REAL ====================
 
   function getInputs() {
@@ -481,19 +649,20 @@
     var pctOperacional = Math.min(100, Math.max(0, parseFloat($('pct-operacional').value) || 0));
     var regimeSpe = $('regime-spe').value; // 'presumido' | 'simples'
     var aliqSimples = Math.min(11, Math.max(6, parseFloat($('aliq-simples').value) || 6));
-    var situacaoFrota = $('situacao-frota').value; // 'cnpj_principal' | 'nova_spe'
+    var situacaoFrota = $('situacao-frota').value; // 'cnpj_principal' | 'cnpj_simples' | 'nova_spe'
 
-    // Parte 2
-    var situacaoGalpao = $('situacao-galpao').value; // 'cpf_socios' | 'cnpj_principal' | 'terceiros'
-    var valGalpao = parseBRL($('val-galpao').value);
-    var autoGalpao = $('aluguel-galpao-auto').checked;
-    if (autoGalpao) {
-      var estGalpao = Math.round(valGalpao * 0.007);
-      $('aluguel-galpao').value = estGalpao > 0
-        ? estGalpao.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
-        : '';
-    }
-    var aluguelGalpaoMensal = parseBRL($('aluguel-galpao').value);
+    // Parte 2 (Imóveis individuais + Máquinas)
+    var imoveisValidos = getImoveis().filter(function (im) {
+      return im.valorMercado > 0 || im.aluguelMensal > 0 || im.descricao !== '';
+    });
+    var valGalpao = 0;
+    var aluguelGalpaoMensal = 0;
+    var situacaoGalpao = 'cpf_socios';
+    imoveisValidos.forEach(function (im, idx) {
+      valGalpao += im.valorMercado;
+      aluguelGalpaoMensal += im.aluguelEfetivo;
+      if (idx === 0) situacaoGalpao = im.proprietario;
+    });
     var valMaquinas = parseBRL($('val-maquinas').value);
 
     // Parte 3
@@ -509,6 +678,7 @@
       clienteNome: ($('b2b-cliente-nome').value || 'Cliente B2B').trim(),
       reuniaoData: $('b2b-reuniao-data').value || '',
       veiculos: veiculos.filter(function (v) { return v.valor > 0 || v.modelo !== '' || v.ano !== null; }),
+      imoveis: imoveisValidos,
       qtdLeves: qtdLeves,
       qtdUtil: qtdUtil,
       qtdCaminhoes: qtdCaminhoes,
@@ -557,20 +727,31 @@
     // 3. Compra Direta / Frotista (Capex pontual 15%)
     var econCapex = d.novasAquisicoes * 0.15;
 
-    // 4. Galpão Operacional (Holding Imobiliária 11,33% vs. 34% Lucro Real / até 27,5% IRPF)
+    // 4. Imóveis (Holding Imobiliária 11,33% vs. 34% Lucro Real / até 27,5% IRPF)
     var deducaoGalpaoMensal = 0;
     var cargaHoldingGalpaoMensal = 0;
     var econGalpaoMensal = 0;
     var econGalpaoAnual = 0;
     var econGalpaoVsIrpfMensal = 0;
 
-    if (d.situacaoGalpao === 'cpf_socios' && d.aluguelGalpaoMensal > 0) {
-      deducaoGalpaoMensal = d.aluguelGalpaoMensal * 0.34;
-      cargaHoldingGalpaoMensal = d.aluguelGalpaoMensal * 0.1133;
-      econGalpaoMensal = deducaoGalpaoMensal - cargaHoldingGalpaoMensal; // 22,67%
-      econGalpaoAnual = econGalpaoMensal * 12;
-      econGalpaoVsIrpfMensal = d.aluguelGalpaoMensal * (0.275 - 0.1133);
-    }
+    (d.imoveis || []).forEach(function (im) {
+      var alug = im.aluguelEfetivo || 0;
+      if (alug <= 0) return;
+      if ((im.proprietario === 'cpf_socios' || im.proprietario === 'holding') && im.locadoOperacional === 'sim') {
+        var ded = alug * 0.34;
+        var ch = alug * 0.1133;
+        deducaoGalpaoMensal += ded;
+        cargaHoldingGalpaoMensal += ch;
+        econGalpaoMensal += (ded - ch);
+        econGalpaoVsIrpfMensal += alug * (0.275 - 0.1133);
+      } else if (im.proprietario === 'cpf_socios' && im.locadoOperacional === 'nao' && im.aluguelMensal > 0) {
+        // Imóvel PF locado a terceiros: economia de 27,5% IRPF -> 11,33% Holding
+        deducaoGalpaoMensal += alug * 0.275;
+        cargaHoldingGalpaoMensal += alug * 0.1133;
+        econGalpaoMensal += alug * (0.275 - 0.1133);
+      }
+    });
+    econGalpaoAnual = econGalpaoMensal * 12;
 
     // 5. Dividendos 2026 (Lei 15.270/2025) - 10% IRRF sobre excedente acima de R$ 50k/mês
     var irrfDivMensal = 0;
@@ -781,14 +962,21 @@
     linhasP1.push('<div><strong>Regime da SPE Locadora:</strong> ' + esc(regimeSpeTxt) + '</div>');
     linhasP1.push('<div><strong>Situação da Frota Atual:</strong> ' + esc(situacaoFrotaTxt) + '</div>');
 
-    var linhasP2 = [
-      '<div><strong>Situação do Galpão:</strong> ' + esc(situacaoGalpaoTxt) + '</div>'
-    ];
-    if (d.valGalpao > 0) {
-      linhasP2.push('<div><strong>Valor de Mercado do Galpão:</strong> ' + formatBRL(d.valGalpao) + '</div>');
+    var linhasP2 = [];
+    if (d.imoveis && d.imoveis.length > 0) {
+      d.imoveis.forEach(function (im, idx) {
+        var tipoLbl = IMOVEL_TIPO_LABELS[im.tipo] || im.tipo;
+        var propLbl = IMOVEL_PROP_LABELS[im.proprietario] || im.proprietario;
+        var desc = im.descricao || (tipoLbl + ' #' + (idx + 1));
+        var vcTxt = im.valorContabil > 0 ? (' | Contábil: ' + formatBRL(im.valorContabil)) : '';
+        var alugTxt = im.aluguelEfetivo > 0 ? (' | Aluguel/mês: ' + formatBRL(im.aluguelEfetivo)) : '';
+        linhasP2.push(
+          '<div><strong>' + esc(desc) + ' [' + esc(tipoLbl) + ' • ' + esc(propLbl) + ']:</strong> ' + formatBRL(im.valorMercado) + vcTxt + alugTxt + '</div>'
+        );
+      });
     }
-    if (d.aluguelGalpaoMensal > 0) {
-      linhasP2.push('<div><strong>Locação Mensal Equivalente:</strong> ' + formatBRL(d.aluguelGalpaoMensal) + '</div>');
+    if (d.valGalpao > 0) {
+      linhasP2.push('<div><strong>Total em Imóveis:</strong> ' + formatBRL(d.valGalpao) + (d.aluguelGalpaoMensal > 0 ? ' (Locação/mês: ' + formatBRL(d.aluguelGalpaoMensal) + ')' : '') + '</div>');
     }
     if (d.valMaquinas > 0) {
       linhasP2.push('<div><strong>Máquinas e Equipamentos:</strong> ' + formatBRL(d.valMaquinas) + '</div>');
@@ -933,22 +1121,18 @@
     'b2b-cliente-nome', 'b2b-cliente-contato', 'b2b-reuniao-data',
     'novas-aquisicoes', 'pct-operacional',
     'regime-spe', 'aliq-simples', 'situacao-frota',
-    'situacao-galpao', 'val-galpao', 'aluguel-galpao', 'val-maquinas',
+    'val-maquinas',
     'num-socios', 'faixa-dividendos', 'val-excedente-div',
     'qtd-imoveis-pf', 'renda-aluguel-pf', 'regime-bens', 'status-cadastral'
   ];
 
-  var CHECK_IDS = ['aluguel-galpao-auto'];
+  var CHECK_IDS = [];
 
   function collectB2BState(d, r) {
     var rawFields = {};
     FIELD_IDS.forEach(function (id) {
       var el = $(id);
       if (el) rawFields[id] = el.value;
-    });
-    CHECK_IDS.forEach(function (id) {
-      var el = $(id);
-      if (el) rawFields[id] = !!el.checked;
     });
     var hp = $('b2b-honeypot');
     return {
@@ -960,6 +1144,7 @@
       consent_lgpd: true,
       raw_fields: rawFields,
       veiculos: getVeiculos(),
+      imoveis: getImoveis(),
       inputs: d,
       resultados: r
     };
@@ -974,15 +1159,23 @@
         el.value = rf[id];
       }
     });
-    CHECK_IDS.forEach(function (id) {
-      var el = $(id);
-      if (el && typeof rf[id] === 'boolean') {
-        el.checked = rf[id];
-      }
-    });
     var vList = state.veiculos || (state.inputs && state.inputs.veiculos);
     if (Array.isArray(vList)) {
       setVeiculos(vList);
+    }
+    var iList = state.imoveis || (state.inputs && state.inputs.imoveis);
+    if (Array.isArray(iList) && iList.length > 0) {
+      setImoveis(iList);
+    } else if (state.inputs && state.inputs.valGalpao > 0) {
+      setImoveis([{
+        tipo: 'galpao_operacional',
+        descricao: 'Galpão / Sede Operacional',
+        proprietario: state.inputs.situacaoGalpao || 'cpf_socios',
+        valorMercado: state.inputs.valGalpao,
+        aluguelMensal: state.inputs.aluguelGalpaoMensal || '',
+        locadoOperacional: 'sim',
+        quitado: 'sim'
+      }]);
     }
     return true;
   }
@@ -1092,9 +1285,17 @@
       '- Situação da Frota Atual: ' + sitFrotaTxt,
       '',
       '### Parte 2 — Galpão Operacional, Imóveis e Máquinas',
-      '- Situação do Galpão: ' + sitGalpaoTxt,
-      '- Valor de Mercado do Galpão: ' + formatBRL(d.valGalpao),
-      '- Locação Mensal Equivalente: ' + formatBRL(d.aluguelGalpaoMensal),
+      '- Total em Imóveis Cadastrados: ' + formatBRL(d.valGalpao) + ' (' + (d.imoveis || []).length + ' imóvel/is)',
+      '- Locação Mensal Equivalente (Total): ' + formatBRL(d.aluguelGalpaoMensal)
+    ].concat(
+      (d.imoveis || []).map(function (im, idx) {
+        var tipoLbl = IMOVEL_TIPO_LABELS[im.tipo] || im.tipo;
+        var propLbl = IMOVEL_PROP_LABELS[im.proprietario] || im.proprietario;
+        var vcTxt = im.valorContabil > 0 ? (' | Contábil/IRPF: ' + formatBRL(im.valorContabil)) : '';
+        var quitLbl = (im.quitado === 'nao') ? ('Não quitado' + (im.dataQuitacao ? ' (prev. ' + im.dataQuitacao + ')' : '')) : 'Quitado';
+        return '  - Imóvel #' + (idx + 1) + ': ' + (im.descricao || tipoLbl) + ' (' + tipoLbl + ') | ' + propLbl + ' | ' + quitLbl + ' | Mercado: ' + formatBRL(im.valorMercado) + vcTxt + ' | Aluguel/mês: ' + formatBRL(im.aluguelEfetivo);
+      })
+    ).concat([
       '- Máquinas e Equipamentos Industriais: ' + formatBRL(d.valMaquinas),
       '',
       '### Parte 3 — Sócios, Retiradas e Proteção Societária (Visão 2026)',
@@ -1106,7 +1307,7 @@
       '- Independência Cadastral de Empresas Vinculadas: ' + d.statusCadastral,
       '',
       '## 3. PLANO DE GOVERNANÇA E PRÓXIMOS PASSOS'
-    ]);
+    ]));
 
     govItems.forEach(function (g) {
       lines.push('- **' + g.title + ':** ' + g.desc);
@@ -1209,9 +1410,17 @@
     $('regime-spe').value = 'presumido';
     $('situacao-frota').value = 'cnpj_principal';
 
-    $('situacao-galpao').value = 'cpf_socios';
-    $('val-galpao').value = '3.500.000';
-    $('aluguel-galpao-auto').checked = true;
+    setImoveis([
+      {
+        tipo: 'galpao_operacional',
+        descricao: 'Galpão / Sede Operacional',
+        proprietario: 'cpf_socios',
+        valorMercado: 3500000,
+        aluguelMensal: 24500,
+        locadoOperacional: 'sim',
+        quitado: 'sim'
+      }
+    ]);
     $('val-maquinas').value = '1.200.000';
 
     $('num-socios').value = '2';
@@ -1231,9 +1440,9 @@
     $('b2b-form').reset();
     if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '';
     setVeiculos([{}]);
+    setImoveis([{}]);
     $('pct-operacional').value = '100';
     $('num-socios').value = '2';
-    $('aluguel-galpao-auto').checked = true;
     updateAll();
   }
 
@@ -1244,6 +1453,9 @@
     var restored = loadDraft();
     if (!restored || !$('b2b-veiculos-list').querySelector('.b2b-veiculo-item')) {
       setVeiculos([{}]);
+    }
+    if (!restored || !$('b2b-imoveis-list').querySelector('.b2b-imovel-item')) {
+      setImoveis([{}]);
     }
 
     var btnAddVeic = $('btn-add-veiculo-b2b');
@@ -1276,6 +1488,35 @@
       });
     }
 
+    var btnAddImov = $('btn-add-imovel-b2b');
+    if (btnAddImov) {
+      btnAddImov.addEventListener('click', function () {
+        addImovelRow({});
+        updateAll();
+      });
+    }
+
+    var listImov = $('b2b-imoveis-list');
+    if (listImov) {
+      listImov.addEventListener('click', function (ev) {
+        var rm = ev.target.closest('[data-remove-imovel]');
+        if (!rm) return;
+        var item = rm.closest('.b2b-imovel-item');
+        if (item) {
+          item.remove();
+          renumberImoveis();
+          updateAll();
+        }
+      });
+      listImov.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.matches('[data-if="quitado"]')) {
+          var item = ev.target.closest('.b2b-imovel-item');
+          var wrap = item ? item.querySelector('.b2b-quitacao-wrap') : null;
+          if (wrap) wrap.style.display = ev.target.value === 'nao' ? 'grid' : 'none';
+        }
+      });
+    }
+
     // Abas e botões de navegação entre as 3 etapas
     document.querySelectorAll('[data-b2b-step]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1297,11 +1538,6 @@
         if (col) col.classList.toggle('b2b-show-all', toggleAll.checked);
       });
     }
-
-    // Se usuário digitar manualmente no aluguel do galpão, desativa cálculo automático
-    $('aluguel-galpao').addEventListener('input', function () {
-      $('aluguel-galpao-auto').checked = false;
-    });
 
     // Recalcular em tempo real em qualquer input/select
     var watchRoot = document.querySelector('main');
