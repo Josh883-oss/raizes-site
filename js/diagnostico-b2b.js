@@ -1344,23 +1344,6 @@
       });
     }
 
-    var btnCopyIA = $('btn-b2b-copy-ia');
-    if (btnCopyIA) {
-      btnCopyIA.addEventListener('click', function () {
-        var d = getInputs();
-        var r = calculate(d);
-        var govItems = buildGovernanceItems(d, r);
-        var txt = buildIABriefing(d, r, govItems);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () {
-            showActionFeedback('Briefing estruturado copiado! Cole na sua IA para gerar o estudo detalhado.', false);
-          });
-        } else {
-          showActionFeedback('Clipboard indisponível neste navegador. Use Salvar .json ou PDF.', true);
-        }
-      });
-    }
-
     var btnSendSaas = $('btn-b2b-send-saas');
     if (btnSendSaas) btnSendSaas.addEventListener('click', dispatchToSaasAndEmail);
 
