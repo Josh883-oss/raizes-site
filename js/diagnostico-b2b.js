@@ -273,6 +273,9 @@
   function tplVeiculo(data, idx) {
     var d = data || {};
     var cat = (d.categoria === 'utilitario' || d.categoria === 'caminhao') ? d.categoria : 'leve';
+    var propVal = (['cnpj_principal', 'cnpj_simples', 'pessoa_fisica', 'nova_spe'].indexOf(d.proprietario) >= 0)
+      ? d.proprietario
+      : 'cnpj_principal';
     var quitadoVal = (d.quitado === false || d.quitado === 'nao') ? 'nao' : 'sim';
     var fipeTxt = d.codigoFipe ? ('FIPE ' + d.codigoFipe + (d.mesFipe ? ' • ' + d.mesFipe : '')) : '';
     return (
@@ -320,19 +323,30 @@
             '<input type="text" data-vf="valorContabil" data-money inputmode="decimal" value="' + esc(d.valorContabilRaw || (d.valorContabil ? Number(d.valorContabil).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Se houver balancete">' +
           '</div>' +
           '<div class="b2b-field">' +
+            '<label>Proprietário atual</label>' +
+            '<select data-vf="proprietario">' +
+              '<option value="cnpj_principal"' + (propVal === 'cnpj_principal' ? ' selected' : '') + '>Empresa principal (Lucro Real)</option>' +
+              '<option value="cnpj_simples"' + (propVal === 'cnpj_simples' ? ' selected' : '') + '>Empresa vinculada (Simples Nacional)</option>' +
+              '<option value="pessoa_fisica"' + (propVal === 'pessoa_fisica' ? ' selected' : '') + '>Pessoa Física (sócios)</option>' +
+              '<option value="nova_spe"' + (propVal === 'nova_spe' ? ' selected' : '') + '>Aquisição direta pela nova SPE</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="b2b-quitacao-row">' +
+          '<div class="b2b-field">' +
             '<label>Veículo quitado?</label>' +
             '<select data-vf="quitado">' +
               '<option value="sim"' + (quitadoVal === 'sim' ? ' selected' : '') + '>Sim</option>' +
               '<option value="nao"' + (quitadoVal === 'nao' ? ' selected' : '') + '>Não (alienado)</option>' +
             '</select>' +
           '</div>' +
-        '</div>' +
-        '<div class="b2b-quitacao-wrap" style="display:' + (quitadoVal === 'nao' ? 'grid' : 'none') + ';">' +
-          '<div class="b2b-field">' +
-            '<label>Previsão de quitação (mês/ano)</label>' +
-            '<input type="month" data-vf="dataQuitacao" value="' + esc(d.dataQuitacao || '') + '">' +
+          '<div class="b2b-quitacao-wrap" style="display:' + (quitadoVal === 'nao' ? 'grid' : 'none') + ';">' +
+            '<div class="b2b-field">' +
+              '<label>Previsão de quitação (mês/ano)</label>' +
+              '<input type="month" data-vf="dataQuitacao" value="' + esc(d.dataQuitacao || '') + '">' +
+            '</div>' +
+            '<small class="hint">Define o cronograma para baixa da alienação fiduciária e transferência para a SPE.</small>' +
           '</div>' +
-          '<small class="hint">Define o cronograma para baixa da alienação fiduciária e transferência para a SPE.</small>' +
         '</div>' +
       '</div>'
     );
@@ -377,6 +391,7 @@
       var anoEl = item.querySelector('[data-vf="ano"]');
       var valEl = item.querySelector('[data-vf="valor"]');
       var vcEl = item.querySelector('[data-vf="valorContabil"]');
+      var propEl = item.querySelector('[data-vf="proprietario"]');
       var quitEl = item.querySelector('[data-vf="quitado"]');
       var dqEl = item.querySelector('[data-vf="dataQuitacao"]');
       var codEl = item.querySelector('[data-vf="codigoFipe"]');
@@ -389,6 +404,7 @@
       var valor = parseBRL(valorRaw);
       var valorContabilRaw = vcEl ? vcEl.value.trim() : '';
       var valorContabil = parseBRL(valorContabilRaw);
+      var proprietario = propEl ? propEl.value : 'cnpj_principal';
       var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
       var dataQuitacao = (quitado === 'nao' && dqEl) ? dqEl.value.trim() : '';
       out.push({
@@ -399,6 +415,7 @@
         valor: valor,
         valorContabilRaw: valorContabilRaw,
         valorContabil: valorContabil,
+        proprietario: proprietario,
         quitado: quitado,
         dataQuitacao: dataQuitacao,
         codigoFipe: codEl ? codEl.value.trim() : '',
@@ -620,11 +637,18 @@
       desc: 'Solicitar enquadramento da alíquota reduzida de IPVA para 1% em Minas Gerais (Lei 14.937/2003), sem cobrança da taxa estadual de Regime Especial, antes do emplacamento ou transferência.'
     });
 
-    if (d.situacaoFrota === 'cnpj_principal' && d.valorTotalFrota > 0) {
+    var temPrincipal = d.situacaoFrota === 'cnpj_principal' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_principal'; });
+    var temSimples = d.situacaoFrota === 'cnpj_simples' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_simples'; });
+    if ((temPrincipal || temSimples) && d.valorTotalFrota > 0) {
+      var gcRegra = temPrincipal && temSimples
+        ? 'até 34% no Lucro Real e 15% a 22,5% no Simples Nacional (Lei 13.259/2016, exigindo >12m no imobilizado)'
+        : (temSimples
+          ? '15% a 22,5% no Simples Nacional (Lei 13.259/2016, apuração em separado e >12m no imobilizado)'
+          : 'até 34% no Lucro Real');
       items.push({
         warn: true,
         title: '4. Análise Contábil Prévia da Frota (Valor Contábil × FIPE)',
-        desc: 'Confrontar o valor contábil depreciado dos veículos atuais com a Tabela FIPE antes da transferência para a SPE, evitando ganho de capital tributado em até 34% no Lucro Real.'
+        desc: 'Confrontar o valor contábil depreciado dos veículos atuais com a Tabela FIPE antes da transferência para a SPE, evitando ganho de capital tributado em ' + gcRegra + '.'
       });
     }
 
@@ -659,13 +683,22 @@
     return items;
   }
 
+  var PROPRIETARIO_LABELS = {
+    cnpj_principal: 'Empresa principal (Lucro Real)',
+    cnpj_simples: 'Empresa vinculada (Simples Nacional)',
+    pessoa_fisica: 'Pessoa Física (sócios)',
+    nova_spe: 'Aquisição direta (nova SPE)'
+  };
+
   function renderPrintSummary(d, r, govItems) {
     var el = $('b2b-print-summary');
     if (!el) return;
 
-    var situacaoFrotaTxt = d.situacaoFrota === 'cnpj_principal'
-      ? 'Registrada no CNPJ principal'
-      : 'Aquisição direta pela nova SPE';
+    var situacaoFrotaTxt = {
+      cnpj_principal: 'Registrada no CNPJ principal (Lucro Real)',
+      cnpj_simples: 'Registrada em empresa vinculada (Simples Nacional)',
+      nova_spe: 'Aquisição direta pela nova SPE'
+    }[d.situacaoFrota] || 'Registrada no CNPJ principal';
     var regimeSpeTxt = d.regimeSpe === 'simples'
       ? 'Simples Nacional Anexo III (' + d.aliqSimples.toFixed(1).replace('.', ',') + '%)'
       : 'Lucro Presumido (14,53%)';
@@ -691,10 +724,11 @@
           ? 'Picape/Van (3%)'
           : (v.categoria === 'caminhao' ? 'Caminhão (1%)' : 'Leve (4%)');
         var desc = (v.modelo || 'Veículo #' + (idx + 1)) + (v.ano ? ' (' + v.ano + ')' : '');
+        var propLbl = PROPRIETARIO_LABELS[v.proprietario] || PROPRIETARIO_LABELS.cnpj_principal;
         var quitLbl = formatQuitacaoLabel(v);
         var vcTxt = v.valorContabil > 0 ? (' | Contábil: ' + formatBRL(v.valorContabil)) : '';
         linhasP1.push(
-          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + vcTxt + '</div>'
+          '<div><strong>' + esc(desc) + ' [' + catLbl + ' • ' + esc(propLbl) + ' • ' + esc(quitLbl) + ']:</strong> ' + formatBRL(v.valor) + vcTxt + '</div>'
         );
       });
     }
@@ -765,7 +799,24 @@
 
     // Toggles condicionais de UI
     $('wrap-aliquota-simples').style.display = d.regimeSpe === 'simples' ? 'flex' : 'none';
-    $('nota-transferencia-frota').style.display = d.situacaoFrota === 'cnpj_principal' ? 'block' : 'none';
+    var hasPrincipal = d.situacaoFrota === 'cnpj_principal' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_principal'; });
+    var hasSimples = d.situacaoFrota === 'cnpj_simples' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_simples'; });
+    var hasPf = (d.veiculos || []).some(function (v) { return v.proprietario === 'pessoa_fisica'; });
+    var notaTransf = $('nota-transferencia-frota');
+    var notaBody = $('nota-transferencia-frota-body');
+    var showTransf = hasPrincipal || hasSimples || hasPf;
+    if (notaTransf) notaTransf.style.display = showTransf ? 'block' : 'none';
+    if (notaBody && showTransf) {
+      if (hasPrincipal && hasSimples) {
+        notaBody.innerHTML = 'É indispensável confrontar o <strong>valor contábil depreciado</strong> com a <strong>Tabela FIPE</strong> antes de transferir os veículos para a SPE: no <strong>Lucro Real</strong>, o ganho de capital chega a <strong>34%</strong> (IRPJ/CSLL); no <strong>Simples Nacional</strong>, incide em separado de <strong>15% a 22,5%</strong> (Lei nº 13.259/2016), exigindo mais de 12 meses no imobilizado.';
+      } else if (hasSimples) {
+        notaBody.innerHTML = 'Para veículos registrados em empresa do <strong>Simples Nacional</strong>, o ganho de capital (Venda − Valor Contábil Depreciado) é tributado <strong>fora do PGDAS-D</strong> pelas faixas de <strong>15% a 22,5%</strong> (Lei nº 13.259/2016), desde que imobilizados há mais de 12 meses. Confronte com a <strong>Tabela FIPE</strong> antes da transferência para a SPE.';
+      } else if (hasPrincipal) {
+        notaBody.innerHTML = 'Como há veículos no CNPJ principal (<strong>Lucro Real</strong>), é indispensável confrontar o <strong>valor contábil depreciado</strong> com a <strong>Tabela FIPE</strong> antes de transferir para a SPE, evitando tributação de ganho de capital de até <strong>34%</strong> (IRPJ/CSLL).';
+      } else {
+        notaBody.innerHTML = 'Para veículos na <strong>Pessoa Física</strong>, confronte o custo de aquisição declarado no IRPF com a <strong>Tabela FIPE</strong> antes da integralização/venda à SPE (alíquota progressiva de <strong>15% a 22,5%</strong> sobre o ganho, se houver).';
+      }
+    }
     $('wrap-excedente-dividendos').style.display = d.faixaDividendos === 'acima_50k' ? 'flex' : 'none';
 
     var r = calculate(d);
@@ -959,9 +1010,11 @@
     var regimeSpeTxt = d.regimeSpe === 'simples'
       ? 'Simples Nacional Anexo III (' + d.aliqSimples.toFixed(1).replace('.', ',') + '%)'
       : 'Lucro Presumido (14,53%)';
-    var sitFrotaTxt = d.situacaoFrota === 'cnpj_principal'
-      ? 'Já registrada no CNPJ da empresa principal'
-      : 'Será adquirida diretamente pela nova SPE';
+    var sitFrotaTxt = {
+      cnpj_principal: 'Já registrada no CNPJ principal (Lucro Real)',
+      cnpj_simples: 'Já registrada em empresa vinculada (Simples Nacional)',
+      nova_spe: 'Será adquirida diretamente pela nova SPE'
+    }[d.situacaoFrota] || 'Já registrada no CNPJ principal';
     var sitGalpaoTxt = {
       cpf_socios: 'Próprio no CPF dos sócios',
       cnpj_principal: 'Próprio no CNPJ da empresa principal',
@@ -997,6 +1050,7 @@
         var catLbl = v.categoria === 'utilitario'
           ? 'Picape/Van 3%'
           : (v.categoria === 'caminhao' ? 'Caminhão 1%' : 'Leve 4%');
+        var propLbl = PROPRIETARIO_LABELS[v.proprietario] || PROPRIETARIO_LABELS.cnpj_principal;
         var quitLbl = 'Quitado';
         if (v.quitado === false || v.quitado === 'nao') {
           var dq = (v.dataQuitacao || '').match(/^(\d{4})-(\d{2})$/);
@@ -1008,7 +1062,7 @@
           var diffCap = v.valor - v.valorContabil;
           vcTxt = ' | Contábil: ' + formatBRL(v.valorContabil) + ' (dif. FIPE-Contábil: ' + formatBRL(diffCap) + ')';
         }
-        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + quitLbl + ' | Mercado/FIPE: ' + formatBRL(v.valor) + vcTxt;
+        return '  - Veículo #' + (idx + 1) + ': ' + (v.modelo || 'Sem modelo') + (v.ano ? ' (' + v.ano + ')' : '') + ' | ' + catLbl + ' | ' + propLbl + ' | ' + quitLbl + ' | Mercado/FIPE: ' + formatBRL(v.valor) + vcTxt;
       })
     ).concat([
       '- Locação Mensal de Mercado Estimada: ' + formatBRL(d.aluguelFrotaMensal) + ' (' + d.pctOperacional + '% operacional p/ crédito de 9,25% PIS/COFINS)',
