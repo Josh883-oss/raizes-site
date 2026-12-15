@@ -821,24 +821,6 @@
 
     // Toggles condicionais de UI
     $('wrap-aliquota-simples').style.display = d.regimeSpe === 'simples' ? 'flex' : 'none';
-    var hasPrincipal = d.situacaoFrota === 'cnpj_principal' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_principal'; });
-    var hasSimples = d.situacaoFrota === 'cnpj_simples' || (d.veiculos || []).some(function (v) { return v.proprietario === 'cnpj_simples'; });
-    var hasPf = (d.veiculos || []).some(function (v) { return v.proprietario === 'pessoa_fisica'; });
-    var notaTransf = $('nota-transferencia-frota');
-    var notaBody = $('nota-transferencia-frota-body');
-    var showTransf = hasPrincipal || hasSimples || hasPf;
-    if (notaTransf) notaTransf.style.display = showTransf ? 'block' : 'none';
-    if (notaBody && showTransf) {
-      if (hasPrincipal && hasSimples) {
-        notaBody.innerHTML = 'É indispensável confrontar o <strong>valor contábil depreciado</strong> com a <strong>Tabela FIPE</strong> antes de transferir os veículos para a SPE: no <strong>Lucro Real</strong>, o ganho de capital chega a <strong>34%</strong> (IRPJ/CSLL); no <strong>Simples Nacional</strong>, incide em separado de <strong>15% a 22,5%</strong> (Lei nº 13.259/2016), exigindo mais de 12 meses no imobilizado.';
-      } else if (hasSimples) {
-        notaBody.innerHTML = 'Para veículos registrados em empresa do <strong>Simples Nacional</strong>, o ganho de capital (Venda − Valor Contábil Depreciado) é tributado <strong>fora do PGDAS-D</strong> pelas faixas de <strong>15% a 22,5%</strong> (Lei nº 13.259/2016), desde que imobilizados há mais de 12 meses. Confronte com a <strong>Tabela FIPE</strong> antes da transferência para a SPE.';
-      } else if (hasPrincipal) {
-        notaBody.innerHTML = 'Como há veículos no CNPJ principal (<strong>Lucro Real</strong>), é indispensável confrontar o <strong>valor contábil depreciado</strong> com a <strong>Tabela FIPE</strong> antes de transferir para a SPE, evitando tributação de ganho de capital de até <strong>34%</strong> (IRPJ/CSLL).';
-      } else {
-        notaBody.innerHTML = 'Para veículos na <strong>Pessoa Física</strong>, confronte o custo de aquisição declarado no IRPF com a <strong>Tabela FIPE</strong> antes da integralização/venda à SPE (alíquota progressiva de <strong>15% a 22,5%</strong> sobre o ganho, se houver).';
-      }
-    }
     $('wrap-excedente-dividendos').style.display = d.faixaDividendos === 'acima_50k' ? 'flex' : 'none';
 
     var r = calculate(d);
