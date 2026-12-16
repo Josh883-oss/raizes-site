@@ -1081,14 +1081,7 @@
     $('cmp-total-atual').textContent = formatBRL(r.totalCargaAtualAnual);
     $('cmp-total-otim').textContent = formatBRL(r.totalCargaOtimAnual);
 
-    // Plano de Governança
     var govItems = buildGovernanceItems(d, r);
-    $('lista-governanca').innerHTML = govItems.map(function (item) {
-      return '<li class="' + (item.warn ? 'priority-warn' : '') + '">' +
-        '<strong>' + esc(item.title) + '</strong>' +
-        '<span>' + esc(item.desc) + '</span>' +
-      '</li>';
-    }).join('');
 
     // Atualiza título da página para sair limpo no nome do PDF e área de impressão
     document.title = 'Diagnóstico B2B — ' + d.clienteNome + ' | Raízes';
