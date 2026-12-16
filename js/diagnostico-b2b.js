@@ -1049,25 +1049,6 @@
     $('p2-holding').textContent = formatBRL(r.cargaHoldingGalpaoMensal);
     $('p2-econ-anual').textContent = formatBRL(r.econGalpaoAnual);
 
-    // Nota dinâmica do galpão
-    var notaGalpao = $('nota-galpao-dinamica');
-    if (d.situacaoGalpao === 'cpf_socios') {
-      notaGalpao.className = 'b2b-note info';
-      notaGalpao.innerHTML =
-        '<strong>Arbitragem Imobiliária — Holding vs. IRPF (Galpão no CPF)</strong>' +
-        'Estruturando o imóvel via Holding Imobiliária (carga de <strong>11,33% a 14,53%</strong> vs. até <strong>27,5% no IRPF</strong>) e locando para a empresa no Lucro Real (dedução de <strong>34%</strong> de IRPJ/CSLL), o grupo apura economia líquida estimada de <strong>' + formatBRL(r.econGalpaoAnual) + '/ano</strong> (22,67% líquidos sobre o aluguel, considerando imóvel ainda não locado formalmente; caso já pague aluguel à PF, o ganho incremental é a redução de até 27,5% para 11,33%–14,53%).';
-    } else if (d.situacaoGalpao === 'cnpj_principal') {
-      notaGalpao.className = 'b2b-note warn';
-      notaGalpao.innerHTML =
-        '<strong>Galpão no CNPJ da Empresa Principal</strong>' +
-        'Como o imóvel já está no CNPJ operacional, eventual cisão ou integralização em Holding Patrimonial exige análise prévia de ITBI e valor contábil vs. mercado para blindagem patrimonial sem custo fiscal desnecessário.';
-    } else {
-      notaGalpao.className = 'b2b-note info';
-      notaGalpao.innerHTML =
-        '<strong>Galpão Alugado de Terceiros</strong>' +
-        'O aluguel pago a terceiros já é dedutível no Lucro Real (desde que necessário à atividade). Caso o grupo venha a adquirir sede própria no futuro, recomenda-se a aquisição já segregada em Holding Patrimonial.';
-    }
-
     // Nota Dividendos 2026
     var notaDiv = $('nota-dividendos-2026');
     if (d.faixaDividendos === 'acima_50k' && d.valExcedenteDiv > 0) {
