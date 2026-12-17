@@ -276,6 +276,7 @@
     var propVal = (['cnpj_principal', 'cnpj_simples', 'pessoa_fisica', 'nova_spe'].indexOf(d.proprietario) >= 0)
       ? d.proprietario
       : 'cnpj_principal';
+    var usoOpVal = (d.usoOperacional === false || d.usoOperacional === 'nao') ? 'nao' : 'sim';
     var quitadoVal = (d.quitado === false || d.quitado === 'nao') ? 'nao' : 'sim';
     var fipeTxt = d.codigoFipe ? ('FIPE ' + d.codigoFipe + (d.mesFipe ? ' • ' + d.mesFipe : '')) : '';
     return (
@@ -331,12 +332,19 @@
               '<option value="nova_spe"' + (propVal === 'nova_spe' ? ' selected' : '') + '>Aquisição direta pela nova SPE</option>' +
             '</select>' +
           '</div>' +
-        '</div>' +
-        '<div class="b2b-quitacao-row">' +
           '<div class="b2b-field">' +
             '<label>Compra (mês/ano) <small style="font-weight:400;color:var(--tinta-3);">(opc.)</small></label>' +
             '<input type="month" data-vf="dataCompra" value="' + esc(d.dataCompra || '') + '">' +
           '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Uso em campo (crédito PIS/COFINS)?</label>' +
+            '<select data-vf="usoOperacional">' +
+              '<option value="sim"' + (usoOpVal === 'sim' ? ' selected' : '') + '>Sim — equipe em campo (gera 9,25%)</option>' +
+              '<option value="nao"' + (usoOpVal === 'nao' ? ' selected' : '') + '>Não — diretoria / administrativo</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="b2b-quitacao-row">' +
           '<div class="b2b-field">' +
             '<label>Veículo quitado?</label>' +
             '<select data-vf="quitado">' +
@@ -411,6 +419,7 @@
       var valEl = item.querySelector('[data-vf="valor"]');
       var vcEl = item.querySelector('[data-vf="valorContabil"]');
       var propEl = item.querySelector('[data-vf="proprietario"]');
+      var usoOpEl = item.querySelector('[data-vf="usoOperacional"]');
       var dcEl = item.querySelector('[data-vf="dataCompra"]');
       var quitEl = item.querySelector('[data-vf="quitado"]');
       var dqEl = item.querySelector('[data-vf="dataQuitacao"]');
@@ -425,6 +434,7 @@
       var valorContabilRaw = vcEl ? vcEl.value.trim() : '';
       var valorContabil = parseBRL(valorContabilRaw);
       var proprietario = propEl ? propEl.value : 'cnpj_principal';
+      var usoOperacional = (usoOpEl && usoOpEl.value === 'nao') ? 'nao' : 'sim';
       var dataCompra = dcEl ? dcEl.value.trim() : '';
       var quitado = (quitEl && quitEl.value === 'nao') ? 'nao' : 'sim';
       var dataQuitacao = (quitado === 'nao' && dqEl) ? dqEl.value.trim() : '';
@@ -437,6 +447,7 @@
         valorContabilRaw: valorContabilRaw,
         valorContabil: valorContabil,
         proprietario: proprietario,
+        usoOperacional: usoOperacional,
         dataCompra: dataCompra,
         quitado: quitado,
         dataQuitacao: dataQuitacao,
@@ -625,6 +636,7 @@
     var valorFrotaLeves = 0;
     var valorFrotaUtil = 0;
     var valorFrotaCaminhoes = 0;
+    var valorFrotaOperacional = 0;
 
     veiculos.forEach(function (v) {
       var temDado = v.valor > 0 || v.modelo !== '' || v.ano !== null;
@@ -639,6 +651,9 @@
         qtdLeves += 1;
         valorFrotaLeves += v.valor;
       }
+      if (v.usoOperacional !== 'nao') {
+        valorFrotaOperacional += v.valor;
+      }
     });
 
     var valorTotalFrota = valorFrotaLeves + valorFrotaUtil + valorFrotaCaminhoes;
@@ -646,7 +661,9 @@
     var aluguelFrotaMensal = Math.round(valorTotalFrota * 0.03);
 
     var novasAquisicoes = parseBRL($('novas-aquisicoes').value);
-    var pctOperacional = Math.min(100, Math.max(0, parseFloat($('pct-operacional').value) || 0));
+    var pctOperacional = valorTotalFrota > 0
+      ? Math.round((valorFrotaOperacional / valorTotalFrota) * 100)
+      : 100;
     var regimeSpe = $('regime-spe').value; // 'presumido' | 'simples'
     var aliqSimples = Math.min(11, Math.max(6, parseFloat($('aliq-simples').value) || 6));
     var situacaoFrota = $('situacao-frota').value; // 'cnpj_principal' | 'cnpj_simples' | 'nova_spe'
@@ -1093,7 +1110,7 @@
 
   var FIELD_IDS = [
     'b2b-cliente-nome', 'b2b-cliente-contato', 'b2b-reuniao-data',
-    'novas-aquisicoes', 'pct-operacional',
+    'novas-aquisicoes',
     'regime-spe', 'aliq-simples', 'situacao-frota',
     'val-maquinas',
     'num-socios', 'faixa-dividendos', 'val-excedente-div',
@@ -1380,7 +1397,6 @@
       { categoria: 'utilitario', modelo: 'Fiat Strada Freedom CD', ano: 2024, valor: 125000 }
     ]);
     $('novas-aquisicoes').value = '600.000';
-    $('pct-operacional').value = '100';
     $('regime-spe').value = 'presumido';
     $('situacao-frota').value = 'cnpj_principal';
 
@@ -1415,7 +1431,6 @@
     if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '';
     setVeiculos([{}]);
     setImoveis([{}]);
-    $('pct-operacional').value = '100';
     $('num-socios').value = '2';
     updateAll();
   }
