@@ -984,7 +984,25 @@
                     </div>
                   </div>
 
-                  <h3 class="diag-subhead" style="margin-top: 0;">Sócios e Política de Dividendos</h3>
+                  <div class="b2b-subhead-row">
+                    <h3 class="diag-subhead" style="margin:0;">Empresas do Grupo</h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-add-empresa-b2b" style="padding:7px 14px; font-size:.82rem;">+ Adicionar empresa</button>
+                  </div>
+                  <p class="hint" style="margin-bottom:12px;">Pré-preenchido com os dados conhecidos (CW 1 e CW 2). Complete os campos faltantes ou adicione novas empresas do grupo.</p>
+                  <div class="repeater-list" id="b2b-empresas-list">
+                    <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
+                  </div>
+
+                  <div class="b2b-subhead-row" style="margin-top:24px;">
+                    <h3 class="diag-subhead" style="margin:0;">Sócios e Cônjuges</h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-add-socio-b2b" style="padding:7px 14px; font-size:.82rem;">+ Adicionar sócio</button>
+                  </div>
+                  <p class="hint" style="margin-bottom:12px;">Informe CPF, % exato de cotas, regime de bens, retiradas e filhos/herdeiros de cada núcleo familiar para fechar o ciclo societário e sucessório.</p>
+                  <div class="repeater-list" id="b2b-socios-list">
+                    <!-- Preenchido dinamicamente por js/diagnostico-b2b.js -->
+                  </div>
+
+                  <h3 class="diag-subhead">Política de Dividendos (Visão 2026)</h3>
                   <div class="field-grid-2">
                     <div class="b2b-field">
                       <label for="num-socios">Número de Sócios</label>

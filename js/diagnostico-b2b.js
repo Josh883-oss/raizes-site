@@ -626,6 +626,294 @@
     return out;
   }
 
+  // ==================== REPETIDORES DE EMPRESAS E SÓCIOS / CÔNJUGES ====================
+
+  var DEFAULT_EMPRESAS_CW = [
+    {
+      nome: 'C W SERVICOS DE VULCANIZACAO LTDA',
+      cnpj: '11.754.302/0001-71',
+      regime: 'lucro_real',
+      papel: 'operacional',
+      sociosResumo: 'Wanir Maia / Cesar Nonato (% a confirmar)',
+      cadastroIndependente: 'compartilhado'
+    },
+    {
+      nome: 'CW 2 LOCACAO E MANUTENCAO LTDA',
+      cnpj: '64.437.993/0001-46',
+      regime: 'simples',
+      papel: 'vinculada',
+      sociosResumo: 'Aline Coimbra da Silva Maia (Adm.) / Sonia Aparecida de Almeida',
+      cadastroIndependente: 'compartilhado'
+    }
+  ];
+
+  var DEFAULT_SOCIOS_CW = [
+    {
+      nome: 'Wanir Maia',
+      cpf: '',
+      participacao: 'CW 1 (% a confirmar)',
+      retiradaMensalRaw: '',
+      regimeBens: 'a_confirmar',
+      filhos: '',
+      conjugeNome: 'Aline Coimbra da Silva Maia (sócia-adm. CW 2)',
+      conjugeCpf: ''
+    },
+    {
+      nome: 'Cesar Nonato',
+      cpf: '',
+      participacao: 'CW 1 (% a confirmar)',
+      retiradaMensalRaw: '',
+      regimeBens: 'a_confirmar',
+      filhos: '',
+      conjugeNome: 'Sonia Aparecida de Almeida (sócia CW 2)',
+      conjugeCpf: ''
+    }
+  ];
+
+  var EMPRESA_REGIME_LABELS = {
+    lucro_real: 'Lucro Real',
+    simples: 'Simples Nacional',
+    presumido: 'Lucro Presumido',
+    holding: 'Holding / Isento'
+  };
+
+  var EMPRESA_PAPEL_LABELS = {
+    operacional: 'Operacional Principal',
+    vinculada: 'Vinculada / Locadora',
+    holding: 'Holding / Patrimonial',
+    outra: 'Outra'
+  };
+
+  function tplEmpresa(data, idx) {
+    var d = data || {};
+    var reg = EMPRESA_REGIME_LABELS[d.regime] ? d.regime : 'lucro_real';
+    var pap = EMPRESA_PAPEL_LABELS[d.papel] ? d.papel : 'operacional';
+    var cad = (['compartilhado', 'parcial', 'independente'].indexOf(d.cadastroIndependente) >= 0)
+      ? d.cadastroIndependente
+      : 'compartilhado';
+    return (
+      '<div class="repeater-item b2b-empresa-item">' +
+        '<div class="repeater-item-top">' +
+          '<strong>Empresa #' + idx + '</strong>' +
+          '<button type="button" class="btn-remove-item" data-remove-empresa>Remover</button>' +
+        '</div>' +
+        '<div class="b2b-veiculo-grid">' +
+          '<div class="b2b-field">' +
+            '<label>Razão Social / Nome da Empresa</label>' +
+            '<input type="text" data-ef="nome" value="' + esc(d.nome || '') + '" placeholder="Ex.: C W Serviços de Vulcanização Ltda">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>CNPJ</label>' +
+            '<input type="text" data-ef="cnpj" inputmode="numeric" value="' + esc(d.cnpj || '') + '" placeholder="00.000.000/0001-00">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Regime Tributário</label>' +
+            '<select data-ef="regime">' +
+              '<option value="lucro_real"' + (reg === 'lucro_real' ? ' selected' : '') + '>Lucro Real</option>' +
+              '<option value="simples"' + (reg === 'simples' ? ' selected' : '') + '>Simples Nacional</option>' +
+              '<option value="presumido"' + (reg === 'presumido' ? ' selected' : '') + '>Lucro Presumido</option>' +
+              '<option value="holding"' + (reg === 'holding' ? ' selected' : '') + '>Holding / Isento</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Papel no Grupo</label>' +
+            '<select data-ef="papel">' +
+              '<option value="operacional"' + (pap === 'operacional' ? ' selected' : '') + '>Operacional Principal</option>' +
+              '<option value="vinculada"' + (pap === 'vinculada' ? ' selected' : '') + '>Vinculada / Locadora</option>' +
+              '<option value="holding"' + (pap === 'holding' ? ' selected' : '') + '>Holding / Patrimonial</option>' +
+              '<option value="outra"' + (pap === 'outra' ? ' selected' : '') + '>Outra</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Quadro Societário (%)</label>' +
+            '<input type="text" data-ef="sociosResumo" value="' + esc(d.sociosResumo || '') + '" placeholder="Ex.: Sócio A (50%) / Sócio B (50%)">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Canais Cadastrais (E-mail / Tel / Banco)</label>' +
+            '<select data-ef="cadastroIndependente">' +
+              '<option value="compartilhado"' + (cad === 'compartilhado' ? ' selected' : '') + '>Compartilhados com outra empresa</option>' +
+              '<option value="parcial"' + (cad === 'parcial' ? ' selected' : '') + '>Parcialmente compartilhados</option>' +
+              '<option value="independente"' + (cad === 'independente' ? ' selected' : '') + '>Independentes (próprios)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renumberEmpresas() {
+    var list = $('b2b-empresas-list');
+    if (!list) return;
+    list.querySelectorAll('.b2b-empresa-item').forEach(function (item, idx) {
+      var title = item.querySelector('.repeater-item-top strong');
+      if (title) title.textContent = 'Empresa #' + (idx + 1);
+    });
+  }
+
+  function addEmpresaRow(data) {
+    var list = $('b2b-empresas-list');
+    if (!list) return;
+    var idx = list.querySelectorAll('.b2b-empresa-item').length + 1;
+    list.insertAdjacentHTML('beforeend', tplEmpresa(data || {}, idx));
+    var items = list.querySelectorAll('.b2b-empresa-item');
+    bindDynamicLabels(items[items.length - 1]);
+  }
+
+  function setEmpresas(arr) {
+    var list = $('b2b-empresas-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (Array.isArray(arr) && arr.length > 0) {
+      arr.forEach(function (e) { addEmpresaRow(e); });
+    } else {
+      addEmpresaRow({});
+    }
+  }
+
+  function getEmpresas() {
+    var list = $('b2b-empresas-list');
+    if (!list) return [];
+    var out = [];
+    list.querySelectorAll('.b2b-empresa-item').forEach(function (item) {
+      var nomeEl = item.querySelector('[data-ef="nome"]');
+      var cnpjEl = item.querySelector('[data-ef="cnpj"]');
+      var regEl = item.querySelector('[data-ef="regime"]');
+      var papEl = item.querySelector('[data-ef="papel"]');
+      var socEl = item.querySelector('[data-ef="sociosResumo"]');
+      var cadEl = item.querySelector('[data-ef="cadastroIndependente"]');
+      out.push({
+        nome: nomeEl ? nomeEl.value.trim() : '',
+        cnpj: cnpjEl ? cnpjEl.value.trim() : '',
+        regime: regEl ? regEl.value : 'lucro_real',
+        papel: papEl ? papEl.value : 'operacional',
+        sociosResumo: socEl ? socEl.value.trim() : '',
+        cadastroIndependente: cadEl ? cadEl.value : 'compartilhado'
+      });
+    });
+    return out;
+  }
+
+  var SOCIO_REGIME_LABELS = {
+    a_confirmar: 'A confirmar na reunião',
+    comunhao_parcial: 'Comunhão Parcial de Bens',
+    comunhao_universal: 'Comunhão Universal de Bens',
+    separacao_total: 'Separação Total de Bens',
+    solteiro_divorciado: 'Solteiro / Divorciado / Viúvo'
+  };
+
+  function tplSocio(data, idx) {
+    var d = data || {};
+    var reg = SOCIO_REGIME_LABELS[d.regimeBens] ? d.regimeBens : 'a_confirmar';
+    return (
+      '<div class="repeater-item b2b-socio-item">' +
+        '<div class="repeater-item-top">' +
+          '<strong>Sócio #' + idx + '</strong>' +
+          '<button type="button" class="btn-remove-item" data-remove-socio>Remover</button>' +
+        '</div>' +
+        '<div class="b2b-veiculo-grid">' +
+          '<div class="b2b-field">' +
+            '<label>Nome Completo do Sócio(a)</label>' +
+            '<input type="text" data-sf="nome" value="' + esc(d.nome || '') + '" placeholder="Ex.: Wanir Maia">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>CPF <small style="font-weight:400;color:var(--tinta-3);">(opcional)</small></label>' +
+            '<input type="text" data-sf="cpf" inputmode="numeric" value="' + esc(d.cpf || '') + '" placeholder="000.000.000-00">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Empresas e % de Cotas</label>' +
+            '<input type="text" data-sf="participacao" value="' + esc(d.participacao || '') + '" placeholder="Ex.: CW 1 (50%)">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Retirada Mensal (Pró-labore + Div.) (R$)</label>' +
+            '<input type="text" data-sf="retiradaMensal" data-money inputmode="decimal" value="' + esc(d.retiradaMensalRaw || (d.retiradaMensal ? Number(d.retiradaMensal).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')) + '" placeholder="Ex.: 45.000">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Regime de Bens / Estado Civil</label>' +
+            '<select data-sf="regimeBens">' +
+              '<option value="a_confirmar"' + (reg === 'a_confirmar' ? ' selected' : '') + '>A confirmar na reunião</option>' +
+              '<option value="comunhao_parcial"' + (reg === 'comunhao_parcial' ? ' selected' : '') + '>Comunhão Parcial de Bens</option>' +
+              '<option value="comunhao_universal"' + (reg === 'comunhao_universal' ? ' selected' : '') + '>Comunhão Universal de Bens</option>' +
+              '<option value="separacao_total"' + (reg === 'separacao_total' ? ' selected' : '') + '>Separação Total de Bens</option>' +
+              '<option value="solteiro_divorciado"' + (reg === 'solteiro_divorciado' ? ' selected' : '') + '>Solteiro / Divorciado / Viúvo</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Filhos / Herdeiros (qtd.)</label>' +
+            '<input type="number" data-sf="filhos" min="0" step="1" value="' + esc(d.filhos !== undefined && d.filhos !== null ? d.filhos : '') + '" placeholder="Ex.: 2">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>Nome do Cônjuge / Companheiro(a)</label>' +
+            '<input type="text" data-sf="conjugeNome" value="' + esc(d.conjugeNome || '') + '" placeholder="Se casado/união estável">' +
+          '</div>' +
+          '<div class="b2b-field">' +
+            '<label>CPF do Cônjuge <small style="font-weight:400;color:var(--tinta-3);">(opcional)</small></label>' +
+            '<input type="text" data-sf="conjugeCpf" inputmode="numeric" value="' + esc(d.conjugeCpf || '') + '" placeholder="000.000.000-00">' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renumberSocios() {
+    var list = $('b2b-socios-list');
+    if (!list) return;
+    list.querySelectorAll('.b2b-socio-item').forEach(function (item, idx) {
+      var title = item.querySelector('.repeater-item-top strong');
+      if (title) title.textContent = 'Sócio #' + (idx + 1);
+    });
+  }
+
+  function addSocioRow(data) {
+    var list = $('b2b-socios-list');
+    if (!list) return;
+    var idx = list.querySelectorAll('.b2b-socio-item').length + 1;
+    list.insertAdjacentHTML('beforeend', tplSocio(data || {}, idx));
+    var items = list.querySelectorAll('.b2b-socio-item');
+    bindDynamicLabels(items[items.length - 1]);
+  }
+
+  function setSocios(arr) {
+    var list = $('b2b-socios-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (Array.isArray(arr) && arr.length > 0) {
+      arr.forEach(function (s) { addSocioRow(s); });
+    } else {
+      addSocioRow({});
+    }
+  }
+
+  function getSocios() {
+    var list = $('b2b-socios-list');
+    if (!list) return [];
+    var out = [];
+    list.querySelectorAll('.b2b-socio-item').forEach(function (item) {
+      var nomeEl = item.querySelector('[data-sf="nome"]');
+      var cpfEl = item.querySelector('[data-sf="cpf"]');
+      var partEl = item.querySelector('[data-sf="participacao"]');
+      var retEl = item.querySelector('[data-sf="retiradaMensal"]');
+      var regEl = item.querySelector('[data-sf="regimeBens"]');
+      var filEl = item.querySelector('[data-sf="filhos"]');
+      var cnEl = item.querySelector('[data-sf="conjugeNome"]');
+      var ccpfEl = item.querySelector('[data-sf="conjugeCpf"]');
+      var retRaw = retEl ? retEl.value.trim() : '';
+      var filStr = filEl ? filEl.value.trim() : '';
+      var filNum = filStr !== '' ? parseInt(filStr, 10) : null;
+      out.push({
+        nome: nomeEl ? nomeEl.value.trim() : '',
+        cpf: cpfEl ? cpfEl.value.trim() : '',
+        participacao: partEl ? partEl.value.trim() : '',
+        retiradaMensalRaw: retRaw,
+        retiradaMensal: parseBRL(retRaw),
+        regimeBens: regEl ? regEl.value : 'a_confirmar',
+        filhos: (filNum !== null && !isNaN(filNum)) ? filNum : null,
+        conjugeNome: cnEl ? cnEl.value.trim() : '',
+        conjugeCpf: ccpfEl ? ccpfEl.value.trim() : ''
+      });
+    });
+    return out;
+  }
+
   // ==================== CÁLCULO PRINCIPAL EM TEMPO REAL ====================
 
   function getInputs() {
@@ -683,7 +971,13 @@
     var valMaquinas = parseBRL($('val-maquinas').value);
 
     // Parte 3
-    var numSocios = Math.max(1, parseInt($('num-socios').value, 10) || 1);
+    var empresasValidas = getEmpresas().filter(function (e) {
+      return e.nome !== '' || e.cnpj !== '';
+    });
+    var sociosValidos = getSocios().filter(function (s) {
+      return s.nome !== '' || s.conjugeNome !== '';
+    });
+    var numSocios = Math.max(1, parseInt($('num-socios').value, 10) || (sociosValidos.length || 1));
     var faixaDividendos = $('faixa-dividendos').value; // 'ate_50k' | 'acima_50k'
     var valExcedenteDiv = parseBRL($('val-excedente-div').value);
     var qtdImoveisPF = Math.max(0, parseInt($('qtd-imoveis-pf').value, 10) || 0);
@@ -696,6 +990,8 @@
       reuniaoData: $('b2b-reuniao-data').value || '',
       veiculos: veiculos.filter(function (v) { return v.valor > 0 || v.modelo !== '' || v.ano !== null; }),
       imoveis: imoveisValidos,
+      empresas: empresasValidas,
+      socios: sociosValidos,
       qtdLeves: qtdLeves,
       qtdUtil: qtdUtil,
       qtdCaminhoes: qtdCaminhoes,
@@ -1003,6 +1299,19 @@
       '<div><strong>Sócios:</strong> ' + d.numSocios + '</div>',
       '<div><strong>Dividendos / Sócio:</strong> ' + (d.faixaDividendos === 'acima_50k' ? 'Acima de R$ 50.000/mês' : 'Até R$ 50.000/mês') + '</div>'
     ];
+    if (d.empresas && d.empresas.length > 0) {
+      d.empresas.forEach(function (emp, idx) {
+        var regLbl = EMPRESA_REGIME_LABELS[emp.regime] || emp.regime;
+        linhasP3.push('<div><strong>Empresa #' + (idx + 1) + ':</strong> ' + esc(emp.nome || 'Sem nome') + (emp.cnpj ? ' (' + esc(emp.cnpj) + ')' : '') + ' · ' + esc(regLbl) + '</div>');
+      });
+    }
+    if (d.socios && d.socios.length > 0) {
+      d.socios.forEach(function (soc, idx) {
+        var regSoc = SOCIO_REGIME_LABELS[soc.regimeBens] || soc.regimeBens;
+        var conjTxt = soc.conjugeNome ? (' · Cônjuge: ' + esc(soc.conjugeNome)) : '';
+        linhasP3.push('<div><strong>Sócio #' + (idx + 1) + ':</strong> ' + esc(soc.nome || 'Sem nome') + conjTxt + ' · ' + esc(regSoc) + '</div>');
+      });
+    }
     if (d.faixaDividendos === 'acima_50k' && d.valExcedenteDiv > 0) {
       linhasP3.push('<div><strong>Excedente / Sócio:</strong> ' + formatBRL(d.valExcedenteDiv) + '/mês</div>');
     }
@@ -1136,6 +1445,8 @@
       raw_fields: rawFields,
       veiculos: getVeiculos(),
       imoveis: getImoveis(),
+      empresas: getEmpresas(),
+      socios: getSocios(),
       inputs: d,
       resultados: r
     };
@@ -1167,6 +1478,14 @@
         locadoOperacional: 'sim',
         quitado: 'sim'
       }]);
+    }
+    var eList = state.empresas || (state.inputs && state.inputs.empresas);
+    if (Array.isArray(eList) && eList.length > 0) {
+      setEmpresas(eList);
+    }
+    var sList = state.socios || (state.inputs && state.inputs.socios);
+    if (Array.isArray(sList) && sList.length > 0) {
+      setSocios(sList);
     }
     return true;
   }
@@ -1288,13 +1607,31 @@
       })
     ).concat([
       '- Máquinas e Equipamentos Industriais: ' + formatBRL(d.valMaquinas),
+    ]).concat([
       '',
-      '### Parte 3 — Sócios, Retiradas e Proteção Societária (Visão 2026)',
-      '- Número de Sócios: ' + d.numSocios,
+      '### Parte 3 — Empresas, Sócios, Cônjuges e Visão 2026',
+      '- Empresas do Grupo: ' + (d.empresas || []).length
+    ]).concat(
+      (d.empresas || []).map(function (emp, idx) {
+        var regLbl = EMPRESA_REGIME_LABELS[emp.regime] || emp.regime;
+        var papLbl = EMPRESA_PAPEL_LABELS[emp.papel] || emp.papel;
+        return '  - Empresa #' + (idx + 1) + ': ' + (emp.nome || 'Sem nome') + (emp.cnpj ? ' (CNPJ ' + emp.cnpj + ')' : '') + ' | ' + regLbl + ' | ' + papLbl + (emp.sociosResumo ? ' | Sócios: ' + emp.sociosResumo : '') + ' | Cadastro: ' + emp.cadastroIndependente;
+      })
+    ).concat([
+      '- Sócios e Cônjuges (' + (d.socios || []).length + ' cadastrados / ' + d.numSocios + ' considerados no cálculo):'
+    ]).concat(
+      (d.socios || []).map(function (soc, idx) {
+        var regSoc = SOCIO_REGIME_LABELS[soc.regimeBens] || soc.regimeBens;
+        var conjTxt = soc.conjugeNome ? (' | Cônjuge: ' + soc.conjugeNome + (soc.conjugeCpf ? ' (CPF ' + soc.conjugeCpf + ')' : '')) : '';
+        var filTxt = (soc.filhos !== null && soc.filhos !== undefined) ? (' | Filhos: ' + soc.filhos) : '';
+        var retTxt = soc.retiradaMensal > 0 ? (' | Retirada: ' + formatBRL(soc.retiradaMensal) + '/mês') : '';
+        return '  - Sócio #' + (idx + 1) + ': ' + (soc.nome || 'Sem nome') + (soc.participacao ? ' [' + soc.participacao + ']' : '') + ' | ' + regSoc + conjTxt + filTxt + retTxt;
+      })
+    ).concat([
       '- Retirada Média por Sócio: ' + (d.faixaDividendos === 'acima_50k' ? 'Acima de R$ 50.000/mês' : 'Até R$ 50.000/mês') +
         (d.faixaDividendos === 'acima_50k' ? ' (excedente informado: ' + formatBRL(d.valExcedenteDiv) + '/mês por sócio)' : ''),
       '- Imóveis Particulares na PF: ' + d.qtdImoveisPF + ' | Renda Aluguéis PF: ' + formatBRL(d.rendaAluguelPF) + '/mês',
-      '- Regime de Bens dos Sócios: ' + d.regimeBens,
+      '- Regime de Bens Predominante: ' + d.regimeBens,
       '- Independência Cadastral de Empresas Vinculadas: ' + d.statusCadastral,
       '',
       '## 3. PLANO DE GOVERNANÇA E PRÓXIMOS PASSOS'
@@ -1413,7 +1750,9 @@
     ]);
     $('val-maquinas').value = '1.200.000';
 
-    $('num-socios').value = '2';
+    setEmpresas(DEFAULT_EMPRESAS_CW);
+    setSocios(DEFAULT_SOCIOS_CW);
+    $('num-socios').value = String(DEFAULT_SOCIOS_CW.length);
     $('faixa-dividendos').value = 'acima_50k';
     $('val-excedente-div').value = '30.000';
     $('qtd-imoveis-pf').value = '4';
@@ -1431,7 +1770,9 @@
     if ($('b2b-cliente-contato')) $('b2b-cliente-contato').value = '';
     setVeiculos([{}]);
     setImoveis([{}]);
-    $('num-socios').value = '2';
+    setEmpresas([{}]);
+    setSocios([{}]);
+    $('num-socios').value = '1';
     updateAll();
   }
 
@@ -1445,6 +1786,12 @@
     }
     if (!restored || !$('b2b-imoveis-list').querySelector('.b2b-imovel-item')) {
       setImoveis([{}]);
+    }
+    if (!restored || !$('b2b-empresas-list').querySelector('.b2b-empresa-item')) {
+      setEmpresas(DEFAULT_EMPRESAS_CW);
+    }
+    if (!restored || !$('b2b-socios-list').querySelector('.b2b-socio-item')) {
+      setSocios(DEFAULT_SOCIOS_CW);
     }
 
     var btnAddVeic = $('btn-add-veiculo-b2b');
@@ -1502,6 +1849,54 @@
           var item = ev.target.closest('.b2b-imovel-item');
           var wrap = item ? item.querySelector('.b2b-quitacao-wrap') : null;
           if (wrap) wrap.style.display = ev.target.value === 'nao' ? 'grid' : 'none';
+        }
+      });
+    }
+
+    var btnAddEmp = $('btn-add-empresa-b2b');
+    if (btnAddEmp) {
+      btnAddEmp.addEventListener('click', function () {
+        addEmpresaRow({});
+        updateAll();
+      });
+    }
+
+    var listEmp = $('b2b-empresas-list');
+    if (listEmp) {
+      listEmp.addEventListener('click', function (ev) {
+        var rm = ev.target.closest('[data-remove-empresa]');
+        if (!rm) return;
+        var item = rm.closest('.b2b-empresa-item');
+        if (item) {
+          item.remove();
+          renumberEmpresas();
+          updateAll();
+        }
+      });
+    }
+
+    var btnAddSoc = $('btn-add-socio-b2b');
+    if (btnAddSoc) {
+      btnAddSoc.addEventListener('click', function () {
+        addSocioRow({});
+        var qtdSoc = $('b2b-socios-list').querySelectorAll('.b2b-socio-item').length;
+        if (qtdSoc > 0 && $('num-socios')) $('num-socios').value = String(qtdSoc);
+        updateAll();
+      });
+    }
+
+    var listSoc = $('b2b-socios-list');
+    if (listSoc) {
+      listSoc.addEventListener('click', function (ev) {
+        var rm = ev.target.closest('[data-remove-socio]');
+        if (!rm) return;
+        var item = rm.closest('.b2b-socio-item');
+        if (item) {
+          item.remove();
+          renumberSocios();
+          var qtdSoc = listSoc.querySelectorAll('.b2b-socio-item').length;
+          if (qtdSoc > 0 && $('num-socios')) $('num-socios').value = String(qtdSoc);
+          updateAll();
         }
       });
     }
